@@ -15,6 +15,7 @@ import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -29,10 +30,11 @@ private val Context.gameStatePreferencesDataStore: DataStore<Preferences> by pre
 class GameStateDataStore(
     context: Context,
     private val defaultNowMillis: () -> Long,
-) {
+) : GameStateStore {
     private val dataStore = context.applicationContext.gameStatePreferencesDataStore
 
-    val gameState: Flow<GameState> = dataStore.data
+    // 화면 표시용: 읽기 실패 시 기본 상태를 보여 주되, 이 값으로 저장하지는 않는다(저장 경로는 [load] 사용).
+    override val gameState: Flow<GameState> = dataStore.data
         .catch { error ->
             if (error is IOException) {
                 emit(emptyPreferences())
@@ -44,7 +46,10 @@ class GameStateDataStore(
             preferences.toGameState(defaultNowMillis())
         }
 
-    suspend fun save(gameState: GameState) {
+    override suspend fun load(): GameState =
+        dataStore.data.first().toGameState(defaultNowMillis())
+
+    override suspend fun save(gameState: GameState) {
         dataStore.edit { preferences ->
             preferences[Keys.carePoint] = gameState.carePoint
             preferences[Keys.sanctuaryLevel] = gameState.sanctuaryLevel
