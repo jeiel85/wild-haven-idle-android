@@ -1,7 +1,7 @@
 package com.jeiel85.wildhavenidle.data.repository
 
 import com.jeiel85.wildhavenidle.core.time.TimeProvider
-import com.jeiel85.wildhavenidle.data.local.GameStateDataStore
+import com.jeiel85.wildhavenidle.data.local.GameStateStore
 import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import com.jeiel85.wildhavenidle.domain.balance.BalanceCalculator
@@ -9,18 +9,35 @@ import com.jeiel85.wildhavenidle.domain.dailybonus.DailyBonusRules
 import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
 import com.jeiel85.wildhavenidle.domain.usecase.CheckUnlockConditionsUseCase
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class GameRepository(
-    private val localDataStore: GameStateDataStore,
+    private val localDataStore: GameStateStore,
     private val timeProvider: TimeProvider,
 ) {
     val gameState: Flow<GameState> = localDataStore.gameState
     private val checkUnlockConditions = CheckUnlockConditionsUseCase()
 
-    suspend fun applyOfflineRewardIfNeeded(): Double {
-        val current = gameState.first()
-        val now = timeProvider.nowMillis()
+    /**
+     * 모든 변경은 [mutate] 안에서 "읽기 → 계산 → 저장"을 한 덩어리로 실행한다.
+     * 1초 패시브 틱과 업그레이드·일일 보너스가 동시에 돌 때, 늦게 끝난 쪽이 먼저 읽은
+     * 옛 상태로 저장해 다른 쪽 결과(레벨·차감·수령 기록)를 덮어쓰지 않게 한다.
+     * Activity가 다시 만들어지면 저장소 인스턴스가 새로 생기므로 잠금은 프로세스 전역으로 둔다.
+     */
+    private suspend fun <T> mutate(block: suspend (current: GameState, now: Long) -> T): T =
+        stateMutex.withLock {
+            block(localDataStore.load(), timeProvider.nowMillis())
+        }
+
+    /**
+     * 저장 시각은 뒤로 가지 않는다. 기기 시계를 앞당겨 오프라인 보상을 받은 뒤 되돌리고,
+     * 다시 앞당기는 식으로 8시간 보상을 반복해서 받는 것을 막는다.
+     * (시계를 되돌린 동안에는 실제 시간이 마지막 저장 시각을 지날 때까지 오프라인 보상이 쌓이지 않는다.)
+     */
+    private fun nextSavedAt(current: GameState, now: Long): Long = maxOf(current.lastSavedAt, now)
+
+    suspend fun applyOfflineRewardIfNeeded(): Double = mutate { current, now ->
         val productionPerSecond = BalanceCalculator.calculateTotalProductionPerSecond(
             sanctuaryLevel = current.sanctuaryLevel,
             protectedAnimals = current.protectedAnimals,
@@ -32,31 +49,30 @@ class GameRepository(
             productionPerSecond = productionPerSecond,
         )
 
-        var updated = current.copy(lastSavedAt = now)
+        var updated = current.copy(lastSavedAt = nextSavedAt(current, now))
         if (offlineReward > 0.0) {
             updated = updated.copy(carePoint = current.carePoint + offlineReward)
         }
         val final = applyUnlocks(updated, now)
         localDataStore.save(final)
 
-        return offlineReward
+        offlineReward
     }
 
     suspend fun addCarePoint(delta: Double) {
         if (delta <= 0.0) return
 
-        val current = gameState.first()
-        val now = timeProvider.nowMillis()
-        val updated = current.copy(
-            carePoint = current.carePoint + delta,
-            lastSavedAt = now,
-        )
-        val final = applyUnlocks(updated, now)
-        localDataStore.save(final)
+        mutate { current, now ->
+            val updated = current.copy(
+                carePoint = current.carePoint + delta,
+                lastSavedAt = nextSavedAt(current, now),
+            )
+            val final = applyUnlocks(updated, now)
+            localDataStore.save(final)
+        }
     }
 
-    suspend fun supportAnimalRecovery(animalId: String): Long {
-        val current = gameState.first()
+    suspend fun supportAnimalRecovery(animalId: String): Long = mutate { current, now ->
         val definition = AnimalDefinitions.mvpAnimals.first { it.id == animalId }
         val animal = current.protectedAnimals.first { it.animalId == animalId }
         val cost = BalanceCalculator.calculateRecoverySupportCost(
@@ -64,10 +80,10 @@ class GameRepository(
             currentRecoveryStage = animal.recoveryStage,
         )
 
-        if (current.carePoint < cost) return 0L
+        if (current.carePoint < cost) return@mutate 0L
 
         val maxStage = definition.maxRecoveryStage
-        if (animal.recoveryStage >= maxStage) return 0L
+        if (animal.recoveryStage >= maxStage) return@mutate 0L
 
         val updatedAnimals = current.protectedAnimals.map { protected ->
             if (protected.animalId == animalId) {
@@ -77,42 +93,37 @@ class GameRepository(
             }
         }
 
-        val now = timeProvider.nowMillis()
         val updated = current.copy(
             carePoint = current.carePoint - cost,
             protectedAnimals = updatedAnimals,
-            lastSavedAt = now,
+            lastSavedAt = nextSavedAt(current, now),
         )
         val final = applyUnlocks(updated, now)
         localDataStore.save(final)
 
-        return cost
+        cost
     }
 
-    suspend fun upgradeSanctuary(): Long {
-        val current = gameState.first()
+    suspend fun upgradeSanctuary(): Long = mutate { current, now ->
         val cost = BalanceCalculator.calculateSanctuaryUpgradeCost(current.sanctuaryLevel)
 
-        if (current.carePoint < cost) return 0L
+        if (current.carePoint < cost) return@mutate 0L
 
-        val now = timeProvider.nowMillis()
         val updated = current.copy(
             carePoint = current.carePoint - cost,
             sanctuaryLevel = current.sanctuaryLevel + 1,
-            lastSavedAt = now,
+            lastSavedAt = nextSavedAt(current, now),
         )
         val final = applyUnlocks(updated, now)
         localDataStore.save(final)
 
-        return cost
+        cost
     }
 
-    suspend fun addProtectedAnimal(animalId: String): Boolean {
-        val current = gameState.first()
+    suspend fun addProtectedAnimal(animalId: String): Boolean = mutate { current, now ->
         val alreadyProtected = current.protectedAnimals.any { it.animalId == animalId }
-        if (alreadyProtected) return false
+        if (alreadyProtected) return@mutate false
 
-        val now = timeProvider.nowMillis()
         val newAnimal = ProtectedAnimal(
             animalId = animalId,
             recoveryStage = 1,
@@ -123,38 +134,39 @@ class GameRepository(
             current.copy(
                 protectedAnimals = current.protectedAnimals + newAnimal,
                 discoveredAnimalIds = current.discoveredAnimalIds + animalId,
-                lastSavedAt = now,
+                lastSavedAt = nextSavedAt(current, now),
             ),
         )
 
-        return true
+        true
     }
 
     suspend fun resetData() {
-        localDataStore.save(GameState.initial(timeProvider.nowMillis()))
+        mutate { _, now ->
+            localDataStore.save(GameState.initial(now))
+        }
     }
 
     suspend fun markOnboardingCompleted() {
-        val current = gameState.first()
-        if (current.onboardingCompleted) return
+        mutate { current, now ->
+            if (current.onboardingCompleted) return@mutate
 
-        localDataStore.save(
-            current.copy(
-                onboardingCompleted = true,
-                lastSavedAt = timeProvider.nowMillis(),
-            ),
-        )
+            localDataStore.save(
+                current.copy(
+                    onboardingCompleted = true,
+                    lastSavedAt = nextSavedAt(current, now),
+                ),
+            )
+        }
     }
 
     /**
      * 오늘의 일일 보호 활동 보상을 수령한다. 자격이 없으면 0.0 반환(아무 변화 없음).
      * 보상량은 현재 생산량 기반으로 계산되며 carePoint에 즉시 추가된다.
      */
-    suspend fun claimDailyBonus(): Double {
-        val current = gameState.first()
-        val now = timeProvider.nowMillis()
+    suspend fun claimDailyBonus(): Double = mutate { current, now ->
         if (!DailyBonusRules.isEligible(current.lastDailyBonusClaimedAtMillis, now)) {
-            return 0.0
+            return@mutate 0.0
         }
 
         val productionPerSecond = BalanceCalculator.calculateTotalProductionPerSecond(
@@ -167,12 +179,12 @@ class GameRepository(
         val updated = current.copy(
             carePoint = current.carePoint + reward,
             lastDailyBonusClaimedAtMillis = now,
-            lastSavedAt = now,
+            lastSavedAt = nextSavedAt(current, now),
         )
         val final = applyUnlocks(updated, now)
         localDataStore.save(final)
 
-        return reward
+        reward
     }
 
     private fun applyUnlocks(state: GameState, now: Long): GameState {
@@ -203,5 +215,9 @@ class GameRepository(
         }
 
         return updated
+    }
+
+    private companion object {
+        val stateMutex = Mutex()
     }
 }

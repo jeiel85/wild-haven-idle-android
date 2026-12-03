@@ -53,7 +53,8 @@ object BalanceCalculator {
         require(maxOfflineMillis >= 0L) { "Max offline millis cannot be negative." }
         if (now <= lastSavedAt) return 0.0
 
-        val elapsedMillis = now - lastSavedAt
+        // now > lastSavedAt인데 뺄셈이 음수면 Long 오버플로(손상된 저장 시각 등)다. 경과가 상한을 넘은 것으로 본다.
+        val elapsedMillis = (now - lastSavedAt).let { if (it < 0L) Long.MAX_VALUE else it }
         val rewardedMillis = elapsedMillis.coerceAtMost(maxOfflineMillis)
         val elapsedSeconds = rewardedMillis / 1000.0
 

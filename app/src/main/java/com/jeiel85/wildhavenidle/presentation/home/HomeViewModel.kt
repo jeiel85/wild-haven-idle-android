@@ -1,5 +1,6 @@
 package com.jeiel85.wildhavenidle.presentation.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jeiel85.wildhavenidle.data.repository.GameRepository
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private const val TICK_MILLIS = 1_000L
 
@@ -33,17 +35,26 @@ class HomeViewModel(
 
     init {
         viewModelScope.launch {
-            val reward = gameRepository.applyOfflineRewardIfNeeded()
+            val reward = runGameAction("offline reward") { gameRepository.applyOfflineRewardIfNeeded() } ?: 0.0
             if (reward > 0.0) {
                 offlineReward.value = reward
             }
 
             while (true) {
                 delay(TICK_MILLIS)
-                gameRepository.addCarePoint(uiState.value.productionPerSecond)
+                runGameAction("passive tick") { gameRepository.addCarePoint(uiState.value.productionPerSecond) }
             }
         }
     }
+
+    /** 저장 데이터 I/O 오류는 이번 동작만 건너뛴다(저장 데이터는 덮어쓰지 않음). */
+    private suspend fun <T> runGameAction(name: String, action: suspend () -> T): T? =
+        try {
+            action()
+        } catch (error: IOException) {
+            Log.w("HomeViewModel", "Skipped $name: game state I/O failed", error)
+            null
+        }
 
     fun clearOfflineReward() {
         offlineReward.value = null
@@ -51,33 +62,33 @@ class HomeViewModel(
 
     fun upgradeSanctuary() {
         viewModelScope.launch {
-            gameRepository.upgradeSanctuary()
+            runGameAction("upgradeSanctuary") { gameRepository.upgradeSanctuary() }
         }
     }
 
     fun supportRecovery(animalId: String) {
         viewModelScope.launch {
-            gameRepository.supportAnimalRecovery(animalId)
+            runGameAction("supportAnimalRecovery") { gameRepository.supportAnimalRecovery(animalId) }
         }
     }
 
     fun tapSanctuary(): Double {
         val reward = uiState.value.tapReward
         viewModelScope.launch {
-            gameRepository.addCarePoint(reward)
+            runGameAction("tap") { gameRepository.addCarePoint(reward) }
         }
         return reward
     }
 
     fun completeOnboarding() {
         viewModelScope.launch {
-            gameRepository.markOnboardingCompleted()
+            runGameAction("markOnboardingCompleted") { gameRepository.markOnboardingCompleted() }
         }
     }
 
     fun claimDailyBonus() {
         viewModelScope.launch {
-            gameRepository.claimDailyBonus()
+            runGameAction("claimDailyBonus") { gameRepository.claimDailyBonus() }
         }
     }
 }
