@@ -58,6 +58,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import android.util.Log
+import java.io.IOException
 import java.util.Locale
 
 // Data Models representing the "Observation & Sanctuary Restore" philosophy
@@ -157,13 +159,25 @@ class WildHavenViewModel(
     init {
         // 진입 시점에 한 번 오프라인 보상을 정산하고, 보상이 있으면 팝업 노출
         viewModelScope.launch {
-            val reward = gameRepository.applyOfflineRewardIfNeeded()
+            val reward = runGameAction("offline reward") { gameRepository.applyOfflineRewardIfNeeded() } ?: 0.0
             if (reward > 0.0) {
                 _offlineRewardPoints.value = reward.toLong()
                 _showOfflineReward.value = true
             }
         }
     }
+
+    /**
+     * 저장 데이터 읽기·쓰기 I/O 오류는 이번 동작만 건너뛴다(저장 데이터는 덮어쓰지 않음).
+     * 패시브 틱은 다음 초에 다시 시도되고, 사용자 동작은 다시 누르면 된다.
+     */
+    private suspend fun <T> runGameAction(name: String, action: suspend () -> T): T? =
+        try {
+            action()
+        } catch (error: IOException) {
+            Log.w("WildHavenViewModel", "Skipped $name: game state I/O failed", error)
+            null
+        }
 
     /**
      * 1초마다 도메인의 carePoint에 현재 생산량을 더하는 패시브 틱.
@@ -174,7 +188,7 @@ class WildHavenViewModel(
             delay(1000)
             val rate = pointsPerSec.value
             if (rate > 0.0) {
-                gameRepository.addCarePoint(rate)
+                runGameAction("passive tick") { gameRepository.addCarePoint(rate) }
             }
         }
     }
@@ -191,7 +205,7 @@ class WildHavenViewModel(
 
     fun supportRehabilitation(animalId: String) {
         viewModelScope.launch {
-            gameRepository.supportAnimalRecovery(animalId)
+            runGameAction("supportAnimalRecovery") { gameRepository.supportAnimalRecovery(animalId) }
         }
     }
 
@@ -202,14 +216,14 @@ class WildHavenViewModel(
 
     fun claimDailyBonus() {
         viewModelScope.launch {
-            gameRepository.claimDailyBonus()
+            runGameAction("claimDailyBonus") { gameRepository.claimDailyBonus() }
         }
     }
 
     fun purchaseRestoration(upgradeId: String) {
         if (!DomainMapping.isRestorationEnabled(upgradeId)) return
         viewModelScope.launch {
-            gameRepository.upgradeSanctuary()
+            runGameAction("upgradeSanctuary") { gameRepository.upgradeSanctuary() }
         }
     }
 
