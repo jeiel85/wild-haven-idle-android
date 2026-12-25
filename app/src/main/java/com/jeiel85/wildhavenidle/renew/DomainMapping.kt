@@ -1,16 +1,10 @@
 package com.jeiel85.wildhavenidle.renew
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Forest
-import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.NaturePeople
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.Yard
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.jeiel85.wildhavenidle.data.model.AnimalDefinition
 import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
@@ -24,30 +18,9 @@ import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
  *
  * 새 UI의 currentRecovery는 0~100 퍼센트, 기존 도메인의 recoveryStage는 1~maxRecoveryStage(20).
  * 둘 사이를 비율로 환산한다.
- *
- * 새 UI의 "discoverCost" 버튼은 도메인의 자동 unlock 모델(`UnlockCondition`)과 맞지 않는다.
- * 일단 표시는 그대로 두되 버튼은 no-op 처리(`WildHavenViewModel.discoverWildlife`).
+ * 야생으로 돌아간 동물은 100%로 표시한다.
  */
 object DomainMapping {
-
-    /** 5종 동물에 대한 새 UI용 이모지 매핑. 새 디자인의 hero animal 표시에서 사용. */
-    fun heroEmojiFor(animalId: String): String = when (animalId) {
-        "rabbit_001" -> "🐰"
-        "fox_001" -> "🦊"
-        "deer_001" -> "🦌"
-        "owl_001" -> "🦉"
-        "lynx_001" -> "🐈‍⬛"
-        else -> "🐾"
-    }
-
-    fun cardIconFor(animalId: String): ImageVector = when (animalId) {
-        "rabbit_001" -> Icons.Default.Spa
-        "fox_001" -> Icons.Default.Eco
-        "deer_001" -> Icons.Default.Grass
-        "owl_001" -> Icons.Default.Yard
-        "lynx_001" -> Icons.Default.Pets
-        else -> Icons.Default.Forest
-    }
 
     /** 5종 동물 전체를 새 UI의 WildlifeSubject 리스트로 매핑한다 (보호 중/미발견 모두). */
     fun buildWildlifeList(state: GameState): List<WildlifeSubject> {
@@ -55,6 +28,17 @@ object DomainMapping {
         return AnimalDefinitions.mvpAnimals.mapIndexed { index, def ->
             toWildlifeSubject(def, protectedById[def.id], observationNumber = index + 1)
         }
+    }
+
+    /**
+     * 홈 화면 가운데에 보여 줄 동물. 아직 보호구역에서 회복 중인 동물 가운데 먼저 합류한 동물을 고르고,
+     * 모두 야생으로 돌아갔으면 첫 동물을 보여 준다.
+     */
+    fun showcaseAnimal(wildlife: List<WildlifeSubject>): WildlifeSubject? {
+        val discovered = wildlife.filter { it.isDiscovered }
+        return discovered.firstOrNull { it.currentStage != RecoveryStage.RETURNED_TO_WILD }
+            ?: discovered.firstOrNull()
+            ?: wildlife.firstOrNull()
     }
 
     private fun toWildlifeSubject(
@@ -65,13 +49,16 @@ object DomainMapping {
         val isDiscovered = protectedAnimal != null
         val stageValue = protectedAnimal?.recoveryStage ?: 0
         val maxStage = def.maxRecoveryStage
-        val percent = if (isDiscovered && maxStage > 0) {
-            ((stageValue.toDouble() / maxStage) * 100.0).toInt().coerceIn(0, 100)
-        } else {
-            0
+        val isReturned = protectedAnimal?.returnedToWildAt != null
+        val percent = when {
+            isReturned -> 100
+            isDiscovered && maxStage > 0 ->
+                ((stageValue.toDouble() / maxStage) * 100.0).toInt().coerceIn(0, 100)
+            else -> 0
         }
         val recoveryStage = when {
             !isDiscovered -> RecoveryStage.RESCUED
+            isReturned -> RecoveryStage.RETURNED_TO_WILD
             stageValue >= maxStage -> RecoveryStage.READY_TO_RETURN
             stageValue <= 1 -> RecoveryStage.RESCUED
             else -> RecoveryStage.REHABILITATING
@@ -90,9 +77,9 @@ object DomainMapping {
             englishName = def.species,
             rescueStory = def.descriptionKo,
             currentRecovery = percent,
-            observationYield = def.baseSupportBonus,
+            // 미발견 동물은 합류 직후(1단계) 기여량을 보여 준다.
+            observationYield = BalanceCalculator.calculateAnimalSupportBonus(def, stageValue.coerceAtLeast(1)),
             currentStage = recoveryStage,
-            cardIcon = cardIconFor(def.id),
             discoverCost = 0L,
             isDiscovered = isDiscovered,
             supportCost = supportCost,
@@ -108,13 +95,13 @@ object DomainMapping {
     private fun unlockHintFor(condition: UnlockCondition): String = when (condition) {
         UnlockCondition.InitialAnimal -> "보호구역의 첫 구조 동물입니다."
         is UnlockCondition.CarePointReached ->
-            "보호 포인트 ${condition.amount}p 누적 시 보호구역에 합류"
+            "보호 포인트 ${condition.amount}p 보유 시 보호구역에 합류"
         is UnlockCondition.RecoveryStageReached ->
             "${animalNameFor(condition.animalId)} 회복 ${condition.stage}단계 도달 시 합류"
         is UnlockCondition.TotalProductionReached ->
             "초당 생산량 +%.1f 도달 시 합류".format(condition.productionPerSecond)
         is UnlockCondition.ProtectedAnimalCountReached ->
-            "보호 동물 ${condition.count}마리 누적 시 합류"
+            "보호 동물이 ${condition.count}마리가 되면 합류"
     }
 
     private fun animalNameFor(id: String): String =
