@@ -1,7 +1,7 @@
 # Wild Haven Idle — 와일드 헤이븐
 
 [![Android CI](https://github.com/jeiel85/wild-haven-idle-android/actions/workflows/android.yml/badge.svg)](https://github.com/jeiel85/wild-haven-idle-android/actions/workflows/android.yml)
-[![Release](https://img.shields.io/badge/GitHub%20Release-APK%20%2B%20AAB-31543d)](https://github.com/jeiel85/wild-haven-idle-android/releases/latest)
+[![Release](https://img.shields.io/badge/GitHub%20Release-APK-31543d)](https://github.com/jeiel85/wild-haven-idle-android/releases/latest)
 
 > **숲속 보호구역을 복원하고, 다친 야생동물을 돌보는 방치형 힐링 게임**
 
@@ -29,7 +29,7 @@ Wild Haven Idle is a local-first Android idle simulation about restoring a wildl
 | 개발 단계 | MVP 공개 빌드 개선 중 |
 | 플랫폼 | Android |
 | Application ID | `com.jeiel85.wildhavenidle` |
-| 현재 버전 | `0.6.4` |
+| 현재 버전 | `0.6.5` |
 | 저장 방식 | 로컬 우선 |
 | 권한/SDK 정책 | 네트워크, 로그인, 광고, 결제, 분석 SDK 없음 |
 | CI | GitHub Actions |
@@ -38,12 +38,13 @@ Wild Haven Idle is a local-first Android idle simulation about restoring a wildl
 
 ## 최신 버전 하이라이트
 
-`v0.6.4`는 최신 리뉴얼 UI 진입점과 공개 자료를 다시 확인해 내려받아 검증하기 쉬운 패치 버전입니다.
+`v0.6.5`는 앱 아이콘을 바꾸고 저장 데이터 결함 수정을 담은 패치 버전입니다.
 
-- 앱 진입점이 리뉴얼 화면(`renew.MainActivity`)인지 AAB 내부 manifest 기준으로 재확인
-- Google Play용 512px 아이콘, 기능 그래픽, 스크린샷 묶음 정리
-- GitHub Release에 signed APK/AAB 자동 업로드
-- Pages는 `/docs` 정적 사이트로 배포되며 Jekyll 변환을 우회
+- 런처 아이콘을 큰 잎 위에서 잠든 붉은여우 그림으로 교체하고 적응형 아이콘 추가
+- 저장이 겹칠 때 레벨·포인트 차감·보상 수령 기록이 사라지거나 중복되던 문제 수정
+- 저장 데이터 읽기 오류 때 진행 상황이 초기 상태로 덮어써질 수 있던 문제 수정
+- 기기 시계를 되돌려 오프라인 보상을 반복해서 받을 수 있던 문제 수정
+- `v*` 태그 하나로 GitHub Release(signed APK)와 Play 비공개 테스트 트랙(AAB)에 각각 배포
 
 ## 게임 소개
 

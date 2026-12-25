@@ -2,11 +2,32 @@
 
 ## Unreleased
 
+## v0.6.5 - 2026-12-25
+
+### Changed
+- 앱 런처 아이콘을 큰 잎 위에서 잠든 붉은여우와 새싹 그림으로 교체. 적응형 아이콘(`mipmap-anydpi-v26`)을 처음 넣어, Android 8 이상 런처가 원형·둥근 사각형 등 자기 모양으로 잘라 표시함. 밀도별 PNG(`mipmap-*`)도 같은 그림으로 다시 만듦.
+- GitHub Pages와 README에 보이는 아이콘(`docs/assets/wild-haven-icon-source.png`, `docs/favicon.png`)을 같은 그림으로 교체. Pages 파비콘은 첫 버전의 사진풍 아이콘으로 남아 있었음.
+
 ### Fixed
 - 1초 패시브 틱과 보호구역 업그레이드·회복 지원·일일 보너스가 동시에 저장될 때 늦게 끝난 쪽이 옛 상태로 덮어써 레벨·차감·수령 기록이 사라지거나 중복되던 경쟁 상태를 저장소 단위 잠금으로 막음.
-- 저장 데이터 읽기 중 일시적인 I/O 오류가 나면 초기 상태를 읽은 것으로 보고 그 값으로 저장해 진행 상황을 덮어쓸 수 있던 경로를 막음(변경 경로는 오류를 그대로 전달).
+- 저장 데이터 읽기 중 일시적인 I/O 오류가 나면 초기 상태를 읽은 것으로 보고 그 값으로 저장해 진행 상황을 덮어쓸 수 있던 경로를 막음. 오류가 난 동작만 건너뛰고 앱은 계속 실행되며, 1초 패시브 틱은 다음 초에 다시 시도함.
 - 기기 시계를 앞당겨 오프라인 보상을 받은 뒤 되돌리고 다시 앞당겨 8시간 보상을 반복해서 받을 수 있던 문제를, 마지막 저장 시각을 뒤로 돌리지 않는 방식으로 막음.
 - 손상된 저장 시각으로 경과 시간 계산이 Long 오버플로되면 오프라인 보상이 음수로 계산되던 경계 조건을 수정.
+
+### Build / CI
+- `v*` 태그(또는 수동 실행)로 Play용 AAB를 빌드해 Play `alpha`(비공개 테스트) 트랙에 올리는 `Play release` 워크플로 추가. GitHub 환경 `play`에서 실행되며, 이 환경은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있음.
+- `Android Release`와 `Android CI`가 AAB를 GitHub Release와 artifact에 올리지 않고 APK만 올리도록 변경.
+- `versionCode` 11 → 12, `versionName` 0.6.4 → 0.6.5
+- 한국어/영어 출시 노트: `store-release-notes/v0.6.5.txt`
+
+### Documentation
+- 앱 아이콘 방향과 에셋 출처 기록을 새 아이콘 기준으로 갱신(`docs/ART_DIRECTION.md` §7·§9·§11, `docs/ASSET_LICENSES.md`). 생성 프롬프트는 `docs/assets/prompts/wh_app_icon.txt`에 보관.
+- Play 등록정보용 `store-graphics/`의 아이콘과 기능 그래픽은 이번에 바꾸지 않아 이전 방패 아이콘 그대로임.
+- README 현재 버전을 `0.6.5`로 갱신하고, GitHub Release에는 APK만 올라가므로 Release 배지 문구를 `APK`로 정정.
+
+### Verification
+- PR #7의 GitHub Actions `Android CI` 성공(run 51730118537): `./gradlew test`, `assembleDebug`, 서명된 `assembleRelease bundleRelease`.
+- 로컬 Gradle 빌드와 기기/에뮬레이터에서의 런처 아이콘 표시 확인은 하지 않음.
 
 ## v0.6.4 - 2026-05-27
 

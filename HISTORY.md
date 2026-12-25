@@ -1,5 +1,39 @@
 # HISTORY.md
 
+## 2026-12-25 — v0.6.5 앱 아이콘 교체 및 릴리즈 준비
+
+- 작업: 2026-12-25 Play 점검에서 다시 그린 앱 아이콘을 런처에 적용하고(적응형 아이콘 추가), v0.6.4 뒤 `main`에 병합됐지만 릴리즈되지 않은 변경과 함께 v0.6.5 패치 버전을 준비.
+- 변경 파일:
+  - `app/src/main/res/drawable-nodpi/ic_launcher_art.webp`, `app/src/main/res/values/ic_launcher_art.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml` (신규)
+  - `app/src/main/res/mipmap-*/ic_launcher.png`, `app/src/main/res/mipmap-*/ic_launcher_round.png` (같은 크기로 다시 만듦)
+  - `art/icon-1024.png`, `art/icon-512.png` (신규, 아이콘 원본)
+  - `docs/assets/wild-haven-icon-source.png`, `docs/favicon.png`, `docs/index.html` (아이콘 alt 문구)
+  - `docs/assets/prompts/wh_app_icon.txt`, `docs/ASSET_LICENSES.md`, `docs/ART_DIRECTION.md`
+  - `app/build.gradle.kts` (versionCode 11 → 12, versionName 0.6.4 → 0.6.5)
+  - `README.md`, `CHANGELOG.md`, `store-release-notes/v0.6.5.txt`
+  - `HISTORY.md`, `.agent/progress.md`, `.agent/decisions.md`, `.agent/tasks.md`
+- `v0.6.4` 태그 뒤 `main`에 쌓여 이 버전에 함께 들어가는 커밋:
+  - `2338270`, `81be944` (2026-12-03, PR #6): 게임 상태 저장 경쟁, 읽기 오류 덮어쓰기, 시계 되돌리기 악용 수정과 I/O 오류 시 크래시 방지
+  - `49937c4` (2026-11-27, PR #5): `Play release` 워크플로 추가
+  - `4697e8e` (2026-06-19): GitHub Release와 artifact에서 AAB 제외
+  - `e8e7580`, `50c2239` (2026-05-27): 릴리즈 문서 규칙 보정
+- 검증:
+  - 아이콘 적용 스크립트 출력: 바탕색 `#2A6738`, 피사체를 감싸는 원 반지름 353px(1024 기준), 0.80배로 줄여 적응형 아이콘 안전 영역에 맞춤.
+  - Pillow로 규격 확인: 전경 432×432 WebP, mipmap PNG 48/72/96/144/192px, `wild-haven-icon-source.png` 1024×1024, `favicon.png` 1254×1254(둘 다 교체 전과 같은 크기).
+  - 적응형 아이콘 XML 2개와 색 리소스를 XML 파서로 읽어 `@color/ic_launcher_art_bg`, `@drawable/ic_launcher_art` 참조가 실제 리소스와 맞는지 확인. 앱 코드에서 런처 아이콘을 쓰는 곳은 매니페스트의 `icon`/`roundIcon`뿐임.
+  - `Play release` 워크플로의 출시 노트 분리 스크립트와 같은 정규식으로 `store-release-notes/v0.6.5.txt` 확인: ko 258자, en 474자(한도 500자).
+  - `git diff --check` 성공.
+  - PR #7의 GitHub Actions `Android CI` 성공(run 51730118537): `./gradlew test`, `assembleDebug`, 서명된 `assembleRelease bundleRelease`.
+  - 로컬 Gradle 빌드와 기기/에뮬레이터 확인은 실행하지 않음.
+  - GitHub API(`repos/jeiel85/wild-haven-idle-android/environments/play`)로 본 환경 `play`의 보호 규칙은 브랜치 정책(`main` 브랜치, `v*` 태그)뿐이고, 승인자(required reviewers) 규칙은 조회되지 않음.
+- 결과:
+  - 버전, 변경 기록, 출시 노트가 `v0.6.5` 기준으로 맞춰짐. 태그, GitHub Release, Play 업로드는 하지 않음.
+- 후속 작업:
+  - PR 병합 후 `v0.6.5` 태그를 올리면 `Android Release`(GitHub Release에 signed APK)와 `Play release`(`alpha` 트랙에 AAB)가 따로 실행됨.
+  - README와 AGENTS.md는 환경 `play`가 jeiel85의 승인을 받아야 실행된다고 적고 있으나 위 조회 결과와 다름. 승인 규칙이 실제로 걸려 있는지 저장소 설정에서 확인하고, 없으면 규칙을 추가하거나 문서를 고칠 것. 규칙이 없으면 태그를 올리는 즉시 Play 업로드까지 진행됨.
+  - Play 등록정보의 아이콘과 기능 그래픽(`store-graphics/`)은 이전 방패 아이콘 그대로이므로 등록정보를 바꿀 때 함께 교체.
+  - 실기기 런처에서 새 아이콘 표시 확인.
+
 ## 2026-11-27 — Play 업로드 CI 워크플로 추가
 
 - 작업: `v*` 태그(또는 수동 실행)로 Play용 AAB를 빌드해 Play `alpha` 트랙에 올리는 `Play release` 워크플로 추가. GitHub 환경 `play`(승인자 jeiel85, `main`·`v*`만)에 서명 키와 Play 서비스 계정 Secrets 등록.

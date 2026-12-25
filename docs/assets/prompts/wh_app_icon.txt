@@ -1,0 +1,11 @@
+Use your image generation tool to create one Android app icon illustration.
+
+Canvas: 1024x1024 square, full-bleed. The background is ONE flat solid color #2F6B3A covering the whole square edge to edge: no gradient, no vignette, no texture, no frame, no border, no rounded corners, no outer shadow.
+Absolutely no text, letters, numbers, logos or watermarks anywhere.
+
+Subject: a small cute red fox cub curled up asleep on a large rounded green leaf, with a tiny sprout with two leaves growing beside it. It is a cozy idle game about caring for rescued wild animals in a forest sanctuary.
+Keep the entire subject centered inside the middle 60% of the canvas, with plain flat background all around it. One clear focal object, bold simple shapes, strong silhouette, readable when shrunk to 48 pixels.
+
+Style: warm cozy flat illustration with soft shading, rounded friendly shapes, palette of forest green, fox orange, cream and light leaf green.
+
+Generate exactly one image and save the PNG as icon-1024.png in the current working directory. Do not create, edit or delete any other file.
