@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -90,6 +92,13 @@ fun FirstRunGuide(onComplete: () -> Unit) {
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // 화면이 낮거나(가로 모드) 글자가 클 때도 아래 버튼이 밀려나지 않게 안내 글만 스크롤한다.
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                 Text(text = step.emoji, style = TextStyle(fontSize = 40.sp))
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -113,6 +122,7 @@ fun FirstRunGuide(onComplete: () -> Unit) {
                     ),
                     textAlign = TextAlign.Center,
                 )
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
