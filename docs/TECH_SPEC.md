@@ -238,6 +238,8 @@ fun calculateOfflineReward(
 }
 ```
 
+정산 시점(v0.7.0): 화면이 다시 보일 때마다(`repeatOnLifecycle(STARTED)`) `GameRepository.settleOfflineReward()`로 정산한 뒤 1초 틱을 잇는다. 틱은 화면이 보이는 동안에만 돈다. 자리 비움이 1분 이상이고 보상이 1 이상일 때만 팝업을 띄운다(`OfflineSettlement.shouldAnnounce`).
+
 ### 회복 지원 비용 계산
 
 ```kotlin
@@ -278,6 +280,8 @@ MVP 저장 방식:
 | 마지막 저장 시각 | 저장 |
 | 보호 중 동물 목록 | 저장 |
 | 회복 단계 | 저장 |
+| 야생 복귀 시각 | 저장 (v0.7.0, 보호 동물 항목의 네 번째 선택 필드) |
+| 첫 실행 안내 완료 여부 | 저장 |
 | 발견한 동물 ID | 저장 |
 | 해금된 서식지 ID | 저장 |
 | 설정값 | 선택 저장 |

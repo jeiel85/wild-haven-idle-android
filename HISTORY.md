@@ -1,5 +1,17 @@
 # HISTORY.md
 
+## 2026-12-26 — v0.7.0 완성도 수정 및 릴리즈 준비
+
+- 작업: 2026-12-25 완성도 점검에서 확인된 새 화면의 미완성 동작(동작하지 않는 야생 복귀 버튼, 프로세스 정지 뒤 사라지는 생산분, 잘못된 비용 기준의 버튼, 동작하지 않는 설정 스위치, 없는 데이터 초기화·첫 실행 안내, 다크 모드 글자색 등)을 고치고 v0.7.0을 준비. 태그·병합·배포는 하지 않음.
+- 변경 파일:
+  - `app/src/main/java/com/jeiel85/wildhavenidle/data/model/ProtectedAnimal.kt`, `data/local/ProtectedAnimalCodec.kt`(신규), `data/local/GameStateDataStore.kt`, `data/repository/GameRepository.kt`, `domain/offline/OfflineSettlement.kt`(신규)
+  - `renew/MainActivity.kt`, `renew/DomainMapping.kt`, `renew/FirstRunGuide.kt`(신규), `renew/ui/theme/Theme.kt`
+  - `app/src/test/.../ProtectedAnimalCodecTest.kt`, `OfflineSettlementTest.kt`, `DomainMappingTest.kt`(신규), `GameRepositoryTest.kt`
+  - `app/build.gradle.kts` (versionCode 12 → 13, versionName 0.6.5 → 0.7.0), `store-release-notes/v0.7.0.txt`
+  - `CHANGELOG.md`, `README.md`, `docs/GAME_DESIGN.md`, `docs/TECH_SPEC.md`, `.agent/decisions.md`, `.agent/progress.md`, `.agent/tasks.md`
+- 검증: PR #9 `Android CI` 성공(run 51840361532). 로컬 Gradle·기기 확인은 하지 않음.
+- 남긴 것: "준비 중" 서식지 3종, 소리·진동·알림, 영어 지원은 제품 결정 사항이라 만들지 않음(`.agent/tasks.md`).
+
 ## 2026-12-25 — v0.6.5 앱 아이콘 교체 및 릴리즈 준비
 
 - 작업: 2026-12-25 Play 점검에서 다시 그린 앱 아이콘을 런처에 적용하고(적응형 아이콘 추가), v0.6.4 뒤 `main`에 병합됐지만 릴리즈되지 않은 변경과 함께 v0.6.5 패치 버전을 준비.
