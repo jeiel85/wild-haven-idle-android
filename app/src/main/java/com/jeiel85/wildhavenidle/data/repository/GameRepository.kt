@@ -7,6 +7,7 @@ import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import com.jeiel85.wildhavenidle.domain.balance.BalanceCalculator
 import com.jeiel85.wildhavenidle.domain.dailybonus.DailyBonusRules
 import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
+import com.jeiel85.wildhavenidle.domain.offline.OfflineSettlement
 import com.jeiel85.wildhavenidle.domain.usecase.CheckUnlockConditionsUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -37,7 +38,14 @@ class GameRepository(
      */
     private fun nextSavedAt(current: GameState, now: Long): Long = maxOf(current.lastSavedAt, now)
 
-    suspend fun applyOfflineRewardIfNeeded(): Double = mutate { current, now ->
+    suspend fun applyOfflineRewardIfNeeded(): Double = settleOfflineReward().reward
+
+    /**
+     * 마지막 저장 시각부터 지금까지의 생산분(최대 8시간)을 더하고 저장 시각을 지금으로 옮긴다.
+     * 화면이 다시 보일 때마다 호출한다. 백그라운드에서 프로세스가 멈췄다 살아난 경우에도
+     * 그 사이 시간이 여기서 정산된다.
+     */
+    suspend fun settleOfflineReward(): OfflineSettlement = mutate { current, now ->
         val productionPerSecond = BalanceCalculator.calculateTotalProductionPerSecond(
             sanctuaryLevel = current.sanctuaryLevel,
             protectedAnimals = current.protectedAnimals,
@@ -56,7 +64,13 @@ class GameRepository(
         val final = applyUnlocks(updated, now)
         localDataStore.save(final)
 
-        offlineReward
+        // now > lastSavedAt인데 뺄셈이 음수면 Long 오버플로(손상된 저장 시각 등)다.
+        val awayMillis = if (now <= current.lastSavedAt) {
+            0L
+        } else {
+            (now - current.lastSavedAt).let { if (it < 0L) Long.MAX_VALUE else it }
+        }
+        OfflineSettlement(reward = offlineReward, awayMillis = awayMillis)
     }
 
     suspend fun addCarePoint(delta: Double) {
@@ -102,6 +116,39 @@ class GameRepository(
         localDataStore.save(final)
 
         cost
+    }
+
+    /**
+     * 회복을 마친(최대 단계) 동물을 야생으로 돌려보낸다. 비용은 없고 되돌릴 수 없다.
+     * 돌아간 동물도 보호 목록에 남아 생산 기여와 해금 조건 계산에 그대로 포함된다.
+     *
+     * @return 이번 호출로 복귀 처리했으면 true. 아직 회복 중이거나 이미 복귀했으면 false.
+     */
+    suspend fun returnToWild(animalId: String): Boolean = mutate { current, now ->
+        val definition = AnimalDefinitions.mvpAnimals.firstOrNull { it.id == animalId }
+            ?: return@mutate false
+        val animal = current.protectedAnimals.firstOrNull { it.animalId == animalId }
+            ?: return@mutate false
+
+        if (animal.returnedToWildAt != null) return@mutate false
+        if (animal.recoveryStage < definition.maxRecoveryStage) return@mutate false
+
+        val updatedAnimals = current.protectedAnimals.map { protected ->
+            if (protected.animalId == animalId) {
+                protected.copy(returnedToWildAt = now)
+            } else {
+                protected
+            }
+        }
+
+        localDataStore.save(
+            current.copy(
+                protectedAnimals = updatedAnimals,
+                lastSavedAt = nextSavedAt(current, now),
+            ),
+        )
+
+        true
     }
 
     suspend fun upgradeSanctuary(): Long = mutate { current, now ->

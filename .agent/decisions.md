@@ -114,3 +114,53 @@ In the 2026-12-25 Play audit the owner had the icons of 11 apps redrawn to one s
 
 Impact:
 The picture as drawn is kept in `art/icon-1024.png`. The launcher uses `drawable-nodpi/ic_launcher_art.webp` over `@color/ic_launcher_art_bg`; the density PNGs and the GitHub Pages copies (`docs/assets/wild-haven-icon-source.png`, `docs/favicon.png`) are redrawn from it. `docs/ART_DIRECTION.md` §7 no longer requires the shield motif, and the app icon is managed apart from the in-game illustration series lock in §8.1. The Play listing graphics under `store-graphics/` still show the previous shield mark until the listing is updated.
+
+---
+
+## 2026-12-26: Return to the wild (v0.7.0)
+
+Decision:
+An animal at recovery stage 20 can be returned to the wild once. It costs nothing, cannot be undone, and has no confirmation dialog. The animal stays in `protectedAnimals` with `returnedToWildAt` set, so its production bonus and the unlock rules that count protected animals are unchanged.
+
+Reason:
+The screens already said a returned animal "still watches over the sanctuary" and counted "자연 복귀 완료", but no code path produced that state. Removing the animal's production would punish the player for finishing an animal and change the balance, which was out of scope.
+
+Impact:
+`GameRepository.returnToWild`, `RecoveryStage.RETURNED_TO_WILD` mapping in `renew/DomainMapping.kt`.
+
+Data migration record (AGENTS.md §11):
+
+```text
+변경 전 구조: protected_animals = "animalId:recoveryStage:protectedAt" 를 "|" 로 이은 문자열
+변경 후 구조: 야생으로 돌아간 동물만 네 번째 필드 추가 "animalId:recoveryStage:protectedAt:returnedToWildAt"
+마이그레이션 방법: 없음. 네 번째 필드는 선택이며 없으면 회복 중으로 읽는다. 돌아가지 않은 동물은 기존 세 필드 그대로 저장한다.
+실패 시 동작: 네 번째 필드가 숫자가 아니면 회복 중으로 읽는다(동물과 회복 단계는 유지).
+롤백 가능 여부: 가능. v0.6.5 이하는 앞의 세 필드만 읽으므로 새 저장 데이터를 그대로 읽는다(복귀 표시만 사라짐).
+검증 방법: ProtectedAnimalCodecTest (이전 형식 읽기, 왕복, 손상된 네 번째 필드)
+```
+
+---
+
+## 2026-12-26: Light colour scheme only (v0.7.0)
+
+Decision:
+The app always uses the light colour scheme and light system bar style, regardless of the system dark mode.
+
+Reason:
+Most cards, backgrounds and text colours in `renew/MainActivity.kt` are fixed light-scheme values. Following the system dark mode put light text on white cards. Moving every fixed colour to `colorScheme` roles is a redesign, not a defect fix.
+
+Impact:
+`renew/ui/theme/Theme.kt` no longer has a dark scheme or dynamic colour. A real dark theme needs the fixed colours moved to scheme roles first.
+
+---
+
+## 2026-12-26: Offline settlement on every return to the screen (v0.7.0)
+
+Decision:
+Away time is settled every time the activity reaches STARTED, and the 1-second tick runs only while STARTED. The reward popup is shown only when the absence is at least 60 seconds and the reward at least 1 point.
+
+Reason:
+Settlement ran once per ViewModel, so a process frozen in the background and resumed lost that time. Without a threshold, a rotation or a quick app switch would show a popup for a fraction of a point.
+
+Impact:
+`WildHavenViewModel.runWhileVisible`, `GameRepository.settleOfflineReward`, `OfflineSettlement`.

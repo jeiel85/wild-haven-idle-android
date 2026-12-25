@@ -1,0 +1,25 @@
+<ko-KR>
+회복을 마친 동물을 야생으로 돌려보낼 수 있습니다.
+
+- 회복 20단계를 마친 동물의 "야생 복귀 동행" 버튼이 동작합니다. 돌아간 동물의 보호 포인트 기여는 그대로입니다.
+- 앱 화면으로 돌아올 때마다 자리를 비운 시간만큼 보호 포인트를 정산합니다(최대 8시간).
+- 회복 지원 버튼이 실제 비용 기준으로 켜지고, 카드의 초당 수치가 회복 단계를 반영합니다.
+- 설정에 데이터 초기화를 넣고, 동작하지 않던 소리·진동·알림 스위치를 뺐습니다.
+- 첫 실행 안내와 동물·서식지 그림을 넣었습니다.
+- 다크 모드에서 글자가 보이지 않던 문제를 고쳤습니다.
+
+기존 진행 상황은 그대로 이어집니다.
+</ko-KR>
+
+<en-US>
+Recovered animals can now return to the wild.
+
+- "Return to the wild" now works at recovery stage 20. Returned animals keep producing care points.
+- Time away is settled each time you return to the app (up to 8 hours).
+- The recovery support button follows the real cost; per-second figures reflect the stage.
+- Added data reset; removed switches that did nothing.
+- Added a first-run guide and animal art.
+- Fixed unreadable text in dark mode.
+
+Existing progress carries over.
+</en-US>

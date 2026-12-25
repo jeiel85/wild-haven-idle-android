@@ -1,28 +1,9 @@
 package com.jeiel85.wildhavenidle.renew.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-
-private val DarkColorScheme =
-  darkColorScheme(
-    primary = ArtisticSage,
-    secondary = ArtisticOlive,
-    tertiary = ArtisticTerraCotta,
-    background = PrimaryDarkMoss,
-    surface = Color(0xFF1B2618),
-    onPrimary = PrimaryDarkMoss,
-    onSecondary = Color.White,
-    onBackground = ArtisticIvory,
-    onSurface = ArtisticIvory
-  )
 
 private val LightColorScheme =
   lightColorScheme(
@@ -39,23 +20,12 @@ private val LightColorScheme =
     onSurfaceVariant = ArtisticCharcoal
   )
 
+/**
+ * 밝은 배색 하나만 쓴다. 화면의 카드·배경·글자색 대부분이 밝은 배색 기준 고정값이라, 시스템 다크 모드를
+ * 따라가면 흰 카드 위에 밝은 글자가 놓여 읽을 수 없었다. 다크 배색을 다시 넣으려면 고정 색부터
+ * colorScheme 기준으로 옮겨야 한다.
+ */
 @Composable
-fun MyApplicationTheme(
-  darkTheme: Boolean = isSystemInDarkTheme(),
-  // Disable dynamic color so we preserve real Artistic custom brand colors
-  dynamicColor: Boolean = false,
-  content: @Composable () -> Unit,
-) {
-  val colorScheme =
-    when {
-      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-        val context = LocalContext.current
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      }
-
-      darkTheme -> DarkColorScheme
-      else -> LightColorScheme
-    }
-
-  MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+fun MyApplicationTheme(content: @Composable () -> Unit) {
+  MaterialTheme(colorScheme = LightColorScheme, typography = Typography, content = content)
 }
