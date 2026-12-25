@@ -19,11 +19,13 @@
 - Pillow로 아이콘 파일 규격 확인, XML 파서로 적응형 아이콘 리소스 참조 확인.
 - `store-release-notes/v0.6.5.txt`: ko 258자, en 474자(워크플로와 같은 정규식, 한도 500자).
 - `git diff --check` 성공.
-- 로컬 Gradle 빌드와 기기 확인은 실행하지 않음. PR의 `Android CI`로 확인.
+- PR #7의 `Android CI` 성공(run 51730118537): test, assembleDebug, 서명된 assembleRelease bundleRelease.
+- 로컬 Gradle 빌드와 기기 확인은 실행하지 않음.
 
 ### Next
 
-- PR 병합 후 `v0.6.5` 태그 푸시, `Android Release`와 `Play release`(환경 `play` 승인) 결과 확인.
+- PR 병합 후 `v0.6.5` 태그 푸시, `Android Release`와 `Play release` 결과 확인.
+- 환경 `play`에 승인자 규칙이 실제로 걸려 있는지 확인(GitHub API 조회로는 브랜치 정책만 보임, `HISTORY.md` 2026-12-25 항목).
 - `store-graphics/`의 Play 등록정보 아이콘과 기능 그래픽을 새 아이콘으로 교체.
 
 ## 2026-05-27 — 릴리즈 노트 태그 및 바탕화면 export 형식 보정

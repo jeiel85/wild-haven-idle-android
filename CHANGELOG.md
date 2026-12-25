@@ -15,7 +15,7 @@
 - 손상된 저장 시각으로 경과 시간 계산이 Long 오버플로되면 오프라인 보상이 음수로 계산되던 경계 조건을 수정.
 
 ### Build / CI
-- `v*` 태그(또는 수동 실행)로 Play용 AAB를 빌드해 Play `alpha`(비공개 테스트) 트랙에 올리는 `Play release` 워크플로 추가. GitHub 환경 `play`의 승인을 받아야 실행됨.
+- `v*` 태그(또는 수동 실행)로 Play용 AAB를 빌드해 Play `alpha`(비공개 테스트) 트랙에 올리는 `Play release` 워크플로 추가. GitHub 환경 `play`에서 실행되며, 이 환경은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있음.
 - `Android Release`와 `Android CI`가 AAB를 GitHub Release와 artifact에 올리지 않고 APK만 올리도록 변경.
 - `versionCode` 11 → 12, `versionName` 0.6.4 → 0.6.5
 - 한국어/영어 출시 노트: `store-release-notes/v0.6.5.txt`
@@ -24,6 +24,10 @@
 - 앱 아이콘 방향과 에셋 출처 기록을 새 아이콘 기준으로 갱신(`docs/ART_DIRECTION.md` §7·§9·§11, `docs/ASSET_LICENSES.md`). 생성 프롬프트는 `docs/assets/prompts/wh_app_icon.txt`에 보관.
 - Play 등록정보용 `store-graphics/`의 아이콘과 기능 그래픽은 이번에 바꾸지 않아 이전 방패 아이콘 그대로임.
 - README 현재 버전을 `0.6.5`로 갱신하고, GitHub Release에는 APK만 올라가므로 Release 배지 문구를 `APK`로 정정.
+
+### Verification
+- PR #7의 GitHub Actions `Android CI` 성공(run 51730118537): `./gradlew test`, `assembleDebug`, 서명된 `assembleRelease bundleRelease`.
+- 로컬 Gradle 빌드와 기기/에뮬레이터에서의 런처 아이콘 표시 확인은 하지 않음.
 
 ## v0.6.4 - 2026-05-27
 

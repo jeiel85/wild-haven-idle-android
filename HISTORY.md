@@ -23,11 +23,14 @@
   - 적응형 아이콘 XML 2개와 색 리소스를 XML 파서로 읽어 `@color/ic_launcher_art_bg`, `@drawable/ic_launcher_art` 참조가 실제 리소스와 맞는지 확인. 앱 코드에서 런처 아이콘을 쓰는 곳은 매니페스트의 `icon`/`roundIcon`뿐임.
   - `Play release` 워크플로의 출시 노트 분리 스크립트와 같은 정규식으로 `store-release-notes/v0.6.5.txt` 확인: ko 258자, en 474자(한도 500자).
   - `git diff --check` 성공.
-  - 로컬 Gradle 빌드와 기기/에뮬레이터 확인은 실행하지 않음. 빌드와 단위 테스트는 PR의 `Android CI`로 확인.
+  - PR #7의 GitHub Actions `Android CI` 성공(run 51730118537): `./gradlew test`, `assembleDebug`, 서명된 `assembleRelease bundleRelease`.
+  - 로컬 Gradle 빌드와 기기/에뮬레이터 확인은 실행하지 않음.
+  - GitHub API(`repos/jeiel85/wild-haven-idle-android/environments/play`)로 본 환경 `play`의 보호 규칙은 브랜치 정책(`main` 브랜치, `v*` 태그)뿐이고, 승인자(required reviewers) 규칙은 조회되지 않음.
 - 결과:
   - 버전, 변경 기록, 출시 노트가 `v0.6.5` 기준으로 맞춰짐. 태그, GitHub Release, Play 업로드는 하지 않음.
 - 후속 작업:
-  - PR 병합 후 `v0.6.5` 태그를 올리면 `Android Release`(GitHub Release에 signed APK)와 `Play release`(환경 `play` 승인 후 `alpha` 트랙에 AAB)가 따로 실행됨.
+  - PR 병합 후 `v0.6.5` 태그를 올리면 `Android Release`(GitHub Release에 signed APK)와 `Play release`(`alpha` 트랙에 AAB)가 따로 실행됨.
+  - README와 AGENTS.md는 환경 `play`가 jeiel85의 승인을 받아야 실행된다고 적고 있으나 위 조회 결과와 다름. 승인 규칙이 실제로 걸려 있는지 저장소 설정에서 확인하고, 없으면 규칙을 추가하거나 문서를 고칠 것. 규칙이 없으면 태그를 올리는 즉시 Play 업로드까지 진행됨.
   - Play 등록정보의 아이콘과 기능 그래픽(`store-graphics/`)은 이전 방패 아이콘 그대로이므로 등록정보를 바꿀 때 함께 교체.
   - 실기기 런처에서 새 아이콘 표시 확인.
 
