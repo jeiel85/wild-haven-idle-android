@@ -83,10 +83,12 @@ Wild Haven Idle의 시각적 정체성은 전자펫 장난감이나 기존 캐�
 
 ## 7. 앱 아이콘 방향
 
-- 보호구역을 상징하는 숲과 잎 방패를 중심 모티프로 사용한다.
-- 구조 동물은 소유 대상이 아니라 보호구역 안의 보호 동물 실루엣으로 표현한다.
+- 보호구역에서 쉬는 구조 동물 하나를 중심 모티프로 사용한다. 현재 아이콘은 큰 잎 위에서 잠든 붉은여우와 그 옆의 새싹이다(2026-12-25 교체, 이전은 방패 + 큰 잎 심볼).
+- 구조 동물은 소유 대상이 아니라 보호구역 안에서 쉬는 야생동물로 표현한다.
 - 텍스트, 알, 전자 장난감 프레임, 먹이 도구, 기존 IP를 연상시키는 형태는 사용하지 않는다.
-- 작은 크기에서도 숲 보호구역과 보호/회복 정체성이 읽히도록 단순한 중심 실루엣을 유지한다.
+- 정사각 전체를 한 가지 바탕색으로 채우고 피사체 하나만 가운데에 둔다. 피사체는 적응형 아이콘의 안전 영역 안에 모두 들어가야 하고, 작은 크기에서도 실루엣이 읽혀야 한다.
+- 앱 아이콘은 §8의 게임 내 일러스트 시리즈(수채 톤, 서비스 잠금)와 별도로 관리한다. 생성 정보는 `docs/ASSET_LICENSES.md` §2에 기록한다.
+- 원본은 `art/icon-1024.png`에 두고, 런처 리소스와 GitHub Pages용 사본(`docs/assets/wild-haven-icon-source.png`, `docs/favicon.png`)은 이 원본에서 만든다.
 
 ---
 
@@ -212,6 +214,8 @@ no human faces, no anthropomorphic clothing
 | `app/src/main/res/drawable-nodpi/` | 게임 내 일러스트 (해상도 독립) | PNG (≤ 512×512 권장, 압축 후 ≤ 80KB 목표) |
 | `app/src/main/res/drawable/` | UI 아이콘 (벡터) | XML Vector |
 | `app/src/main/res/mipmap-*/` | 앱 런처 아이콘 (해상도별) | PNG |
+| `app/src/main/res/mipmap-anydpi-v26/` | 적응형 런처 아이콘 정의 (전경 `drawable-nodpi/ic_launcher_art.webp`, 바탕색 `values/ic_launcher_art.xml`) | XML |
+| `art/` | 앱 아이콘 원본 (`icon-1024.png`, `icon-512.png`) | PNG |
 | `store-graphics/` | Play Store 마케팅 자산 | PNG/JPEG |
 | `store-release-notes/` | 버전별 출시 노트 | TXT (`<ko-KR>`/`<en-US>` 태그) |
 
@@ -288,9 +292,9 @@ DALL·E 3 (잠금 서비스)의 출력 사이즈에 맞춰 다음과 같이 운�
 | keep | `wh_animal_owl_001.png` | 황혼 라벤더 톤, 시리즈 일관성 유지 |
 | keep | `wh_animal_lynx_001.png` | 초겨울 침엽수림 톤, 시리즈 일관성 유지 |
 | keep | `wh_habitat_forest_001.png` | 헤더 풀폭 풍경, 동물 산책 위에 좌상단 비움 제약 충족 |
-| keep | `ic_launcher*.png` (앱 아이콘) | 단색 배경 + 보호구역 방패 외곽 + 큰 잎 심볼. 작은 런처 크기 가독성을 위해 배경 글로우, 내부 라인, 동물/풍경 세부 묘사 제거 |
+| keep | 앱 아이콘 (`ic_launcher_art.webp`, `ic_launcher*`) | 2026-12-25 교체: 단색 바탕 + 큰 잎 위에서 잠든 붉은여우 + 새싹. 이전 방패 + 큰 잎 심볼은 적응형 아이콘 리소스 없이 PNG mipmap만 있었고, 2026-12-25 Play 점검에서 앱 11개의 아이콘을 같은 기준(정사각 전체 단색 바탕, 글자 없이 주제 하나)으로 다시 그리면서 `replace` 후 교체 |
 | keep | `AnimalSilhouette` 절차적 Canvas (LOCKED 상태) | 그레이 통일감을 위해 의도적 보존 |
-| review | `store-graphics/**` (Play Store 마케팅 자산) | 실기기 스크린샷과 함께 묶음으로 재검토 |
+| review | `store-graphics/**` (Play Store 마케팅 자산) | 실기기 스크린샷과 함께 묶음으로 재검토. 아이콘과 기능 그래픽은 아직 이전 방패 아이콘 |
 | repurpose | (현재 후보 없음) | — |
 | replace | (현재 후보 없음) | — |
 

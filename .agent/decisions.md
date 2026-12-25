@@ -101,3 +101,16 @@ The previous icon carried the right identity but had too many background and ani
 
 Impact:
 `docs/assets/wild-haven-icon-source.png` and all `mipmap-*` launcher PNGs are regenerated from the simplified source. Animal silhouettes are no longer part of the launcher icon and remain represented inside the app UI instead.
+
+---
+
+## 2026-12-25: Launcher icon redrawn as a resting fox, shipped as an adaptive icon
+
+Decision:
+Replace the geometric shield-and-leaf launcher icon with a red fox cub asleep on a large leaf beside a sprout, on a flat forest-green ground, and ship it as an adaptive icon (`mipmap-anydpi-v26`).
+
+Reason:
+In the 2026-12-25 Play audit the owner had the icons of 11 apps redrawn to one standard: a full-bleed square in one flat colour, no text, one subject in the centre. This app also had only PNG mipmaps and no adaptive icon although `minSdk` is 26.
+
+Impact:
+The picture as drawn is kept in `art/icon-1024.png`. The launcher uses `drawable-nodpi/ic_launcher_art.webp` over `@color/ic_launcher_art_bg`; the density PNGs and the GitHub Pages copies (`docs/assets/wild-haven-icon-source.png`, `docs/favicon.png`) are redrawn from it. `docs/ART_DIRECTION.md` §7 no longer requires the shield motif, and the app icon is managed apart from the in-game illustration series lock in §8.1. The Play listing graphics under `store-graphics/` still show the previous shield mark until the listing is updated.

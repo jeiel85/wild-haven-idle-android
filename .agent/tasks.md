@@ -14,6 +14,8 @@
 - [x] Add GitHub Actions release workflow using repository secrets
 - [x] Add game identity app icon
 - [x] Simplify app launcher icon for small-size readability
+- [x] Redraw launcher icon (red fox asleep on a leaf) and add adaptive icon resources (v0.6.5)
+- [ ] Replace Play listing icon and feature graphic in `store-graphics/` with the new icon art when the listing is updated
 - [x] Publish GitHub Release with signed APK/AAB on tag push
 - [x] Surface APK download CTA on GitHub Pages
 - [x] Refresh public GitHub surfaces for latest version

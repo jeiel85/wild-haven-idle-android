@@ -12,8 +12,9 @@
 
 | Asset | File | Source | License | Commercial Use | Modified | Notes |
 |---|---|---|---|---|---|---|
-| App icon source | `docs/assets/wild-haven-icon-source.png` | Self-generated geometric raster asset with local PIL script | Owned | Yes | Yes | Minimal sanctuary shield and leaf mark, no text, no external source image |
-| App launcher icons | `app/src/main/res/mipmap-*/ic_launcher*.png` | Derived from `docs/assets/wild-haven-icon-source.png` | Owned | Yes | Yes | Density-specific Android launcher icons generated from the minimal source |
+| App launcher icons | `app/src/main/res/drawable-nodpi/ic_launcher_art.webp`, `app/src/main/res/values/ic_launcher_art.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`, `app/src/main/res/mipmap-*/ic_launcher*.png` | Derived from `art/icon-1024.png` (§2 App icon) | Owned | Yes | Yes | 적응형 아이콘 전경 432×432 WebP와 바탕색 `#2A6738`. 밀도별 PNG도 같은 그림에서 다시 만든 것 |
+| App icon web copies | `docs/assets/wild-haven-icon-source.png` (1024×1024), `docs/favicon.png` (1254×1254) | Derived from `art/icon-1024.png` (§2 App icon) | Owned | Yes | Yes | GitHub Pages, README, og:image에 쓰는 같은 그림. 크기만 맞춤 |
+| Previous app icon (store listing copies) | `store-graphics/icon-512.png`, `store-graphics/play-console-current/icon-512.png` | Self-generated geometric raster asset with local PIL script. 원본은 git 태그 `v0.6.4`의 `docs/assets/wild-haven-icon-source.png` | Owned | Yes | Yes | v0.6.4까지의 방패 + 큰 잎 심볼. `store-graphics/`의 기능 그래픽에도 들어 있음. Play 등록정보 그래픽을 바꿀 때 함께 교체 |
 | Animal silhouettes (LOCKED state) | (procedural Compose Canvas in `WildlifeIllustration.kt` `AnimalSilhouette`) | Self-coded | Owned | Yes | No | 도감 LOCKED 상태에서 그레이 통일감을 위해 절차적 Canvas 유지. 카드 일러스트(`AnimalIllustration`)는 5종 모두 §2의 AI 생성 PNG 사용 |
 | Font | TBD | TBD | TBD | TBD | TBD | Must verify before release |
 | Sound effects | TBD | TBD | TBD | TBD | TBD | MVP can ship without sound |
@@ -33,6 +34,7 @@
 | Tawny owl (owl_001) card | `app/src/main/res/drawable-nodpi/wh_animal_owl_001.png` | `docs/assets/source/wh_animal_owl_001.png` (= bakeoff/owl_001/dalle3-1.png) | OpenAI ChatGPT Plus | DALL·E 3 / gpt-image-1 (2026-05-14) | `docs/assets/prompts/wh_animal_owl_001.txt` (SHA-256 prefix `1f7cfb1108dd`) | None (Subject 슬롯만 교체, 황혼 라벤더 톤 추가) | 2026-05-14 | 1254×1254 → 512×512 LANCZOS 리사이즈, PIL 256-color quantize (191 KB) | Project-owned (OpenAI gpt-image-1) |
 | Eurasian lynx (lynx_001) card | `app/src/main/res/drawable-nodpi/wh_animal_lynx_001.png` | `docs/assets/source/wh_animal_lynx_001.png` (= bakeoff/lynx_001/dalle3-1.png) | OpenAI ChatGPT Plus | DALL·E 3 / gpt-image-1 (2026-05-14) | `docs/assets/prompts/wh_animal_lynx_001.txt` (SHA-256 prefix `4aac16b3ede8`) | None (Subject 슬롯만 교체, 초겨울 침엽수림 톤) | 2026-05-14 | 1254×1254 → 512×512 LANCZOS 리사이즈, PIL 256-color quantize (219 KB) | Project-owned (OpenAI gpt-image-1) |
 | Forest sanctuary header (habitat_forest_001) | `app/src/main/res/drawable-nodpi/wh_habitat_forest_001.png` | `docs/assets/source/wh_habitat_forest_001.png` (= bakeoff/habitat_forest_001/dalle3-1.png) | OpenAI ChatGPT Plus | DALL·E 3 / gpt-image-1 (2026-05-14) | `docs/assets/prompts/wh_habitat_forest_001.txt` (SHA-256 prefix `b4ed0cad51ec`) | None (가로 풀폭, 동물·사람·건물 일체 금지, 좌상단 비움/우상단 햇살 제약) | 2026-05-14 | 1672×941 → 960×540 LANCZOS 리사이즈, PIL 256-color quantize (395 KB) | Project-owned (OpenAI gpt-image-1) |
+| App icon (red fox asleep on a leaf) | `app/src/main/res/drawable-nodpi/ic_launcher_art.webp` 외 (§1 App launcher icons) | `art/icon-1024.png` (`art/icon-512.png`은 축소본) | OpenAI Codex CLI의 이미지 생성 도구 | `codex exec -m gpt-6.1-sol`로 호출. 이미지 모델 버전은 기록되어 있지 않음 | `docs/assets/prompts/wh_app_icon.txt` (SHA-256 prefix `288163188004`) | None | 2026-12-25 | 원본 1024×1024는 그대로 보관. 런처용 전경은 피사체를 적응형 아이콘 안전 영역에 맞춰 0.80배로 줄이고 둘레를 바탕색으로 채움 | Project-owned (OpenAI Codex image generation) |
 
 ### 2.1 라이선스 분류 정의
 
@@ -42,6 +44,9 @@
   소유. 상업 사용 가능. (학습 데이터 출처는 OpenAI 비공개 → IP 충돌 위험은 사람
   검수로 1차 차단.)
 - **Project-owned (Imagen on Vertex)** — GCP Vertex AI 약관에 따라 상업 사용 가능.
+- **Project-owned (OpenAI Codex image generation)** — OpenAI Codex CLI의 이미지 생성 도구 출력.
+  OpenAI 서비스 출력이므로 위 OpenAI 항목과 같은 기준으로 다룬다. 앱 아이콘에만 쓰며,
+  게임 내 일러스트 시리즈의 서비스 잠금(`ART_DIRECTION.md` §8.1)과는 별도다.
 
 ### 2.2 프롬프트 기록 방법
 
