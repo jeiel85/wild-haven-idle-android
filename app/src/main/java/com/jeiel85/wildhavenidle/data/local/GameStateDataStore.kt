@@ -12,7 +12,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.jeiel85.wildhavenidle.data.model.GameState
-import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -21,7 +20,6 @@ import java.io.IOException
 
 private const val GAME_STATE_STORE_NAME = "game_state"
 private const val LIST_SEPARATOR = "|"
-private const val FIELD_SEPARATOR = ":"
 
 private val Context.gameStatePreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = GAME_STATE_STORE_NAME,
@@ -54,7 +52,7 @@ class GameStateDataStore(
             preferences[Keys.carePoint] = gameState.carePoint
             preferences[Keys.sanctuaryLevel] = gameState.sanctuaryLevel
             preferences[Keys.lastSavedAt] = gameState.lastSavedAt
-            preferences[Keys.protectedAnimals] = encodeProtectedAnimals(gameState.protectedAnimals)
+            preferences[Keys.protectedAnimals] = ProtectedAnimalCodec.encode(gameState.protectedAnimals)
             preferences[Keys.discoveredAnimalIds] = gameState.discoveredAnimalIds.joinToString(LIST_SEPARATOR)
             preferences[Keys.unlockedHabitatIds] = gameState.unlockedHabitatIds.joinToString(LIST_SEPARATOR)
             preferences[Keys.onboardingCompleted] = gameState.onboardingCompleted
@@ -84,39 +82,14 @@ class GameStateDataStore(
             carePoint = this[Keys.carePoint] ?: 0.0,
             sanctuaryLevel = this[Keys.sanctuaryLevel] ?: 1,
             lastSavedAt = this[Keys.lastSavedAt] ?: now,
-            protectedAnimals = decodeProtectedAnimals(this[Keys.protectedAnimals].orEmpty()),
+            protectedAnimals = ProtectedAnimalCodec.decode(this[Keys.protectedAnimals].orEmpty())
+                .ifEmpty { GameState.initial(now).protectedAnimals },
             discoveredAnimalIds = decodeStringSet(this[Keys.discoveredAnimalIds]).ifEmpty { setOf("rabbit_001") },
             unlockedHabitatIds = decodeStringSet(this[Keys.unlockedHabitatIds]).ifEmpty { setOf("forest_001") },
             onboardingCompleted = onboardingCompleted,
             lastDailyBonusClaimedAtMillis = lastDailyBonus,
         )
     }
-
-    private fun encodeProtectedAnimals(protectedAnimals: List<ProtectedAnimal>): String =
-        protectedAnimals.joinToString(LIST_SEPARATOR) { animal ->
-            listOf(
-                animal.animalId,
-                animal.recoveryStage.toString(),
-                animal.protectedAt.toString(),
-            ).joinToString(FIELD_SEPARATOR)
-        }
-
-    private fun decodeProtectedAnimals(value: String): List<ProtectedAnimal> =
-        value.split(LIST_SEPARATOR)
-            .filter { it.isNotBlank() }
-            .mapNotNull { encoded ->
-                val fields = encoded.split(FIELD_SEPARATOR)
-                val animalId = fields.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val recoveryStage = fields.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
-                val protectedAt = fields.getOrNull(2)?.toLongOrNull() ?: return@mapNotNull null
-
-                ProtectedAnimal(
-                    animalId = animalId,
-                    recoveryStage = recoveryStage,
-                    protectedAt = protectedAt,
-                )
-            }
-            .ifEmpty { GameState.initial(defaultNowMillis()).protectedAnimals }
 
     private fun decodeStringSet(value: String?): Set<String> =
         value.orEmpty()
