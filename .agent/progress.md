@@ -1,5 +1,31 @@
 # Progress
 
+## 2026-12-25 — v0.6.5 앱 아이콘 교체 및 릴리즈 준비
+
+### Done
+
+- 2026-12-25 Play 점검에서 다시 그린 아이콘(큰 잎 위에서 잠든 붉은여우 + 새싹)을 런처 아이콘으로 적용.
+- 적응형 아이콘 추가: `mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`, 전경 `drawable-nodpi/ic_launcher_art.webp`, 바탕색 `values/ic_launcher_art.xml`.
+- `mipmap-*`의 `ic_launcher.png` / `ic_launcher_round.png`를 같은 크기로 다시 만듦.
+- 아이콘 원본을 `art/icon-1024.png`, `art/icon-512.png`에 보관.
+- GitHub Pages용 사본 `docs/assets/wild-haven-icon-source.png`(1024×1024), `docs/favicon.png`(1254×1254) 교체, `docs/index.html` alt 문구 갱신.
+- `docs/ART_DIRECTION.md` §7·§9·§11, `docs/ASSET_LICENSES.md`, `.agent/decisions.md` 갱신. 생성 프롬프트는 `docs/assets/prompts/wh_app_icon.txt`.
+- 버전 갱신: versionCode 11 → 12, versionName 0.6.4 → 0.6.5.
+- `CHANGELOG.md`의 Unreleased 항목을 `v0.6.5`로 옮기고, v0.6.4 뒤 병합된 워크플로 변경을 함께 기록.
+- `README.md`, `HISTORY.md`, `store-release-notes/v0.6.5.txt` 갱신.
+
+### Verification
+
+- Pillow로 아이콘 파일 규격 확인, XML 파서로 적응형 아이콘 리소스 참조 확인.
+- `store-release-notes/v0.6.5.txt`: ko 258자, en 474자(워크플로와 같은 정규식, 한도 500자).
+- `git diff --check` 성공.
+- 로컬 Gradle 빌드와 기기 확인은 실행하지 않음. PR의 `Android CI`로 확인.
+
+### Next
+
+- PR 병합 후 `v0.6.5` 태그 푸시, `Android Release`와 `Play release`(환경 `play` 승인) 결과 확인.
+- `store-graphics/`의 Play 등록정보 아이콘과 기능 그래픽을 새 아이콘으로 교체.
+
 ## 2026-05-27 — 릴리즈 노트 태그 및 바탕화면 export 형식 보정
 
 ### Done
