@@ -264,6 +264,6 @@ Wild Haven Idle은 야생동물 보호구역 복원 게임입니다. 동물을 �
 
 ## 라이선스
 
-코드 라이선스는 [LICENSE](LICENSE)를 확인하세요.
+모든 권리 보유(All rights reserved)입니다. 2026-12-28 이전 버전은 MIT 라이선스로 공개했고, 그 버전에는 그 조건이 그대로 적용됩니다. 자세한 내용은 [LICENSE](LICENSE)에 있습니다.
 
 이미지, 아이콘, 사운드 등 에셋은 별도 출처와 사용 권한을 [ASSET_LICENSES.md](docs/ASSET_LICENSES.md)에 기록합니다.
