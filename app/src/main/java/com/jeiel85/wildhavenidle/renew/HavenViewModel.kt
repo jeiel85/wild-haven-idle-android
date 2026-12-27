@@ -130,12 +130,16 @@ class HavenViewModel(
         if (flushJob?.isActive != true) {
             // 잇달아 모으는 동안 매번 디스크에 쓰지 않도록 묶어서 저장한다.
             flushJob = viewModelScope.launch {
-                delay(250)
-                val amount = _pending.value
-                val count = pendingCount
-                pendingCount = 0
-                guarded("collectLights") { repository.collectLights(amount, count) }
-                _pending.update { (it - amount).coerceAtLeast(0.0) }
+                // 저장하는 사이에 더 모은 빛도 이 작업이 이어서 저장한다.
+                while (pendingCount > 0) {
+                    delay(250)
+                    val amount = _pending.value
+                    val count = pendingCount
+                    // 저장에 실패하면 모은 빛을 그대로 두고, 다음에 모을 때 함께 저장한다.
+                    guarded("collectLights") { repository.collectLights(amount, count) } ?: break
+                    pendingCount -= count
+                    _pending.update { (it - amount).coerceAtLeast(0.0) }
+                }
             }
         }
         return value

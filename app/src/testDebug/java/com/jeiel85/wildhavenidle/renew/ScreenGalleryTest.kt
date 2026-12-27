@@ -18,6 +18,7 @@ import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
 import com.jeiel85.wildhavenidle.domain.haven.Expedition
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
 import com.jeiel85.wildhavenidle.renew.ui.theme.HavenTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,7 +37,8 @@ private const val T0 = 1_700_000_000_000L
 private class MemoryStore(state: GameState) : GameStateStore {
     override val gameState = MutableStateFlow(state)
     override suspend fun load() = gameState.value
-    override suspend fun save(gameState: GameState) { this.gameState.value = gameState }
+    var saveMillis = 0L
+    override suspend fun save(gameState: GameState) { delay(saveMillis); this.gameState.value = gameState }
 }
 
 /** 실제 저장소 규칙 위에서 화면을 열어 그린다. 그림은 app/build/outputs/roborazzi 에 남는다. */
@@ -102,6 +104,19 @@ class ScreenGalleryTest {
         assertTrue(store.gameState.value.lightsCollected > 900)
         tap("goal"); shot("06_goal_claimed")
         assertEquals(1, store.gameState.value.goalIndex)
+    }
+
+    /** 앞의 빛을 저장하는 사이에 모은 빛도, 더 모으지 않아도 저장된다. */
+    @Test
+    fun lightsGatheredDuringASlowSaveAreSaved() {
+        val viewModel = show(late)
+        store.saveMillis = 400
+        viewModel.collectLight(1, false)
+        run(400)
+        viewModel.collectLight(1, false)
+        run(4_000)
+        assertEquals(902, store.gameState.value.lightsCollected)
+        assertEquals(0.0, viewModel.pending.value, 1e-3)
     }
 
     @Test
