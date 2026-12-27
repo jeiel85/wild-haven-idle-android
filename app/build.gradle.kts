@@ -92,6 +92,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
 
+    // 고를 수 있는 보상형 광고와 광고 제거 구매 (docs/MONETIZATION.md)
+    implementation(libs.ads.mobile)
+    implementation(libs.billing)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)

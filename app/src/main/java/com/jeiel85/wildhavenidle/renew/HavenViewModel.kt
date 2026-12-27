@@ -41,6 +41,7 @@ sealed interface Beat {
     data class TracesFound(val animalId: String, val count: Int) : Beat
     data class GoalClaimed(val reward: Double) : Beat
     data class DailyClaimed(val reward: Double) : Beat
+    data class AwayDoubled(val reward: Double) : Beat
 }
 
 class HavenViewModel(
@@ -172,6 +173,17 @@ class HavenViewModel(
     }
 
     fun explore(animalId: String, careful: Boolean) = act("startExpedition") { repository.startExpedition(animalId, careful) }
+
+    fun shortenExpedition() = act("shortenExpedition") { repository.shortenExpedition() }
+
+    /** 자리를 비운 동안 쌓인 만큼을 한 번 더 받고 그 안내를 닫는다. */
+    fun doubleAway() = act("doubleAway") {
+        val away = _moments.value.filterIsInstance<Moment.Away>().firstOrNull() ?: return@act
+        // 저장에 실패하면 안내가 남아 있어 다시 받을 수 있다.
+        repository.addCarePoint(away.points)
+        _moments.update { queue -> queue.filterNot { it is Moment.Away } }
+        _beats.tryEmit(Beat.AwayDoubled(away.points))
+    }
 
     fun finishExpedition() = act("finishExpedition") {
         val result = repository.finishExpedition() ?: return@act

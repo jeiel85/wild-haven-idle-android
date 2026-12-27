@@ -231,12 +231,12 @@ fun AnimalArt(w: WildlifeSubject, size: Dp, modifier: Modifier = Modifier) = Ima
 // ---------------------------------------------------------------- 구조 신호
 
 @Composable
-fun TrailsPanel(state: GameState, points: Double, now: () -> Long, onExplore: (String, Boolean) -> Unit, onFinish: () -> Unit, onOpen: (Habitat) -> Unit) {
+fun TrailsPanel(state: GameState, points: Double, now: () -> Long, onExplore: (String, Boolean) -> Unit, onShorten: () -> Unit, onFinish: () -> Unit, onOpen: (Habitat) -> Unit) {
     var time by remember { mutableLongStateOf(now()) }
     LaunchedEffect(Unit) { while (true) { time = now(); delay(500) } }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("구조 신호", Modifier.padding(start = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.titleLarge) }
-        items(Trails.open(state), key = { it.animalId }) { trail -> TrailCard(state, trail, time, onExplore, onFinish) }
+        items(Trails.open(state), key = { it.animalId }) { trail -> TrailCard(state, trail, time, onExplore, onShorten, onFinish) }
         items(Habitat.entries.filter { it.id !in state.unlockedHabitatIds }.take(1)) { h ->
             Box(Modifier.fillMaxWidth().height(148.dp).clip(CardShape).border(1.dp, Haven.Line, CardShape)) {
                 Image(painterResource(HavenArt.scenes(h).first()), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -257,7 +257,7 @@ fun TrailsPanel(state: GameState, points: Double, now: () -> Long, onExplore: (S
 }
 
 @Composable
-private fun TrailCard(state: GameState, trail: Trail, time: Long, onExplore: (String, Boolean) -> Unit, onFinish: () -> Unit) {
+private fun TrailCard(state: GameState, trail: Trail, time: Long, onExplore: (String, Boolean) -> Unit, onShorten: () -> Unit, onFinish: () -> Unit) {
     val found = state.traces[trail.animalId] ?: 0
     val out = state.expedition
     Column(Modifier.fillMaxWidth().paper().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -284,6 +284,8 @@ private fun TrailCard(state: GameState, trail: Trail, time: Long, onExplore: (St
                 Meter(1f - left / Trails.seconds(trail, out.careful).toFloat(), Modifier.fillMaxWidth().height(30.dp)) {
                     Text("찾는 중 · ${clockText(left)}", Modifier.align(Alignment.Center), style = MaterialTheme.typography.labelMedium)
                 }
+                // 광고 한 편보다 짧게 남았으면 권하지 않는다.
+                if (left >= 60) ExtraButton("남은 시간 절반으로", "extra_expedition", onShorten)
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,6 +321,7 @@ fun SettingsPanel(onReset: () -> Unit) {
         Toggle("효과음", audio?.soundOn ?: true) { audio?.soundOn = it }
         Toggle("음악", audio?.musicOn ?: true) { audio?.musicOn = it }
         Toggle("진동", audio?.hapticsOn ?: true) { audio?.hapticsOn = it }
+        StoreRows()
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("기록 지우기", style = MaterialTheme.typography.titleMedium)

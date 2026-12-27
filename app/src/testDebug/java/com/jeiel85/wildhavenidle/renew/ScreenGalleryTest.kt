@@ -1,7 +1,14 @@
 package com.jeiel85.wildhavenidle.renew
 
 import android.os.Looper
+import android.app.Activity
+import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,8 +25,15 @@ import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
 import com.jeiel85.wildhavenidle.domain.haven.Expedition
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
 import com.jeiel85.wildhavenidle.renew.ui.theme.HavenTheme
+import com.jeiel85.wildhavenidle.shop.DailyCount
+import com.jeiel85.wildhavenidle.shop.Extras
+import com.jeiel85.wildhavenidle.shop.LocalStore
+import com.jeiel85.wildhavenidle.shop.Offer
+import com.jeiel85.wildhavenidle.shop.Shop
+import com.jeiel85.wildhavenidle.shop.Store
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +53,21 @@ private class MemoryStore(state: GameState) : GameStateStore {
     override suspend fun load() = gameState.value
     var saveMillis = 0L
     override suspend fun save(gameState: GameState) { delay(saveMillis); this.gameState.value = gameState }
+}
+
+private class FakeShop(override val offer: Offer) : Shop {
+    override fun buy(activity: Activity) = Unit
+    override fun ask() = Unit
+}
+
+/** 광고 대신 시험이 끝을 정한다. */
+private class FakeExtras(override val free: Boolean = false) : Extras {
+    override var ready by mutableStateOf(true)
+    override val left = 7
+    override val consentCanChange = true
+    var give: (() -> Unit)? = null
+    override fun earn(give: () -> Unit) { this.give = give }
+    override fun changeConsent() = Unit
 }
 
 /** 실제 저장소 규칙 위에서 화면을 열어 그린다. 그림은 app/build/outputs/roborazzi 에 남는다. */
@@ -62,12 +91,12 @@ class ScreenGalleryTest {
         facilities = mapOf("shrub" to 60, "path" to 40, "clinic" to 26, "reed" to 45, "waterway" to 38, "hide" to 30, "azalea" to 40, "cascade" to 36, "ridge" to 40),
     )
 
-    private fun show(state: GameState): HavenViewModel {
+    private fun show(state: GameState, sold: Store? = null): HavenViewModel {
         rule.mainClock.autoAdvance = false
         store = MemoryStore(state)
         val viewModel = HavenViewModel(GameRepository(store, clock), clock)
         val scene = SceneState(Random(4))
-        rule.setContent { HavenTheme { HavenApp(viewModel, scene) } }
+        rule.setContent { HavenTheme { CompositionLocalProvider(LocalStore provides sold) { HavenApp(viewModel, scene) } } }
         run(6_000)
         return viewModel
     }
@@ -136,6 +165,62 @@ class ScreenGalleryTest {
         tap("nav_trails"); shot("13_trails_ready")
         tap("finish_expedition"); run(1_000); shot("14_joined")
         assertTrue(store.gameState.value.protectedAnimals.any { it.animalId == "mandarin_001" })
+    }
+
+    /** 덤은 광고를 끝까지 본 뒤에만, 한 번만 더해지고, 광고가 없으면 권하지 않는다. */
+    @Test
+    fun awayRewardIsDoubledOnlyWhenEarned() {
+        val extras = FakeExtras()
+        val viewModel = show(late.copy(lastSavedAt = T0 - 3 * 3_600_000L), Store(FakeShop(Offer.Open("₩3,900")), extras))
+        rule.runOnIdle { kotlinx.coroutines.MainScope().launch { viewModel.runWhileVisible() } }
+        run(1_500); shot("30_away_extra")
+        val away = viewModel.moments.value.filterIsInstance<Moment.Away>().single()
+        tap("extra_away")
+        assertEquals(1, viewModel.moments.value.size)
+        val before = store.gameState.value.carePoint
+        extras.give!!()
+        run(300)
+        assertTrue(viewModel.moments.value.isEmpty())
+        assertTrue(store.gameState.value.carePoint - before >= away.points)
+        viewModel.doubleAway()
+        val after = store.gameState.value.carePoint
+        run(300)
+        assertTrue(store.gameState.value.carePoint - after < away.points / 2)
+    }
+
+    @Test
+    fun expeditionExtraAndStoreRows() {
+        val extras = FakeExtras()
+        show(late.copy(protectedAnimals = animals(8), expedition = Expedition("mandarin_001", true, T0 + 300_000)), Store(FakeShop(Offer.Open("₩3,900")), extras))
+        tap("nav_trails"); shot("31_trails_extra")
+        tap("extra_expedition")
+        extras.give!!()
+        run(300)
+        assertEquals(T0 + 150_000, store.gameState.value.expedition?.endsAt)
+        extras.ready = false
+        run(300)
+        rule.onAllNodesWithTag("extra_expedition").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        tap("settings"); shot("32_settings_store")
+    }
+
+    @Test
+    fun ownerSettings() {
+        show(late, Store(FakeShop(Offer.Owned), FakeExtras(free = true)))
+        tap("settings"); shot("33_settings_owner")
+        rule.onAllNodesWithTag("buy").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+    }
+
+    @Test
+    fun extrasAreCountedByDay() {
+        val kept = rule.activity.getSharedPreferences("count", Context.MODE_PRIVATE)
+        var day = 100L
+        val count = DailyCount(kept) { day }
+        repeat(DailyCount.PER_DAY) { count.take() }
+        assertEquals(0, count.left)
+        assertEquals(0, DailyCount(kept) { day }.left)
+        day++
+        count.refresh()
+        assertEquals(DailyCount.PER_DAY, count.left)
     }
 
     @Test
