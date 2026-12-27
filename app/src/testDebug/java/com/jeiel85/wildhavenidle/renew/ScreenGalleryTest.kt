@@ -181,7 +181,8 @@ class ScreenGalleryTest {
         extras.give!!()
         run(300)
         assertTrue(viewModel.moments.value.isEmpty())
-        assertTrue(store.gameState.value.carePoint - before >= away.points)
+        // 큰 수끼리의 뺄셈이라 끝자리 반올림만큼은 다를 수 있다.
+        assertEquals(1.0, (store.gameState.value.carePoint - before) / away.points, 1e-3)
         viewModel.doubleAway()
         val after = store.gameState.value.carePoint
         run(300)
