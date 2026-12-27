@@ -29,7 +29,7 @@ Wild Haven Idle is a local-first Android idle simulation about restoring a wildl
 | 개발 단계 | MVP 공개 빌드 개선 중 |
 | 플랫폼 | Android |
 | Application ID | `com.jeiel85.wildhavenidle` |
-| 현재 버전 | `0.7.0` |
+| 현재 버전 | `0.8.0` |
 | 저장 방식 | 로컬 우선 |
 | 권한/SDK 정책 | 로그인·분석 SDK 없음. 고를 수 있는 보상형 광고와 광고 제거 구매 ([수익화](docs/MONETIZATION.md)) |
 | CI | GitHub Actions |
