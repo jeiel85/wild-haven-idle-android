@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12-27: Optional rewarded ads and one purchase
+
+Decision:
+고를 수 있는 보상형 광고(두 곳)와 광고 제거 1회 구매만 둔다. 구매자는 같은 덤을 광고 없이 받고, 하루 10번은 모두에게 같다.
+
+Reason:
+사용자 승인(2026-12-27 "수익화는 네 제안대로 진행해줘"). 강제 광고와 구조를 조건으로 거는 결제는 이 게임의 윤리 규칙과 맞지 않는다.
+
+Impact:
+`ads-mobile-sdk`, `billing` 의존성과 인터넷·광고 ID 권한이 생겼다. 배포 전 할 일은 `docs/MONETIZATION.md`.
+
+---
+
 ## 2026-12-27: Living habitat overhaul
 
 Decision:

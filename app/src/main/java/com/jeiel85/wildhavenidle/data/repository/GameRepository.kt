@@ -252,6 +252,13 @@ class GameRepository(
         true
     }
 
+    /** 남은 탐사 시간을 절반으로 줄인다. */
+    suspend fun shortenExpedition(): Boolean = mutate { current, now ->
+        val out = current.expedition?.takeIf { now < it.endsAt } ?: return@mutate false
+        localDataStore.save(current.copy(expedition = out.copy(endsAt = now + (out.endsAt - now) / 2), lastSavedAt = nextSavedAt(current, now)))
+        true
+    }
+
     /** 돌아온 탐사의 흔적을 더한다. 흔적이 다 모이면 그 동물이 합류한다. */
     suspend fun finishExpedition(): ExpeditionResult? = mutate { current, now ->
         val done = current.expedition?.takeIf { now >= it.endsAt } ?: return@mutate null

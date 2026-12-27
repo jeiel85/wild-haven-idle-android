@@ -14,10 +14,17 @@ import com.jeiel85.wildhavenidle.core.time.SystemTimeProvider
 import com.jeiel85.wildhavenidle.data.local.GameStateDataStore
 import com.jeiel85.wildhavenidle.data.repository.GameRepository
 import com.jeiel85.wildhavenidle.renew.ui.theme.HavenTheme
+import com.jeiel85.wildhavenidle.shop.AdExtras
+import com.jeiel85.wildhavenidle.shop.DailyCount
+import com.jeiel85.wildhavenidle.shop.LocalStore
+import com.jeiel85.wildhavenidle.shop.PlayShop
+import com.jeiel85.wildhavenidle.shop.Store
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var audio: HavenAudio
+    private lateinit var shop: PlayShop
+    private lateinit var extras: AdExtras
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,6 +33,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
 
         audio = HavenAudio(this)
+        val kept = AdExtras.kept(this)
+        shop = PlayShop(this, kept)
+        extras = AdExtras(this, shop, DailyCount(kept))
+        val store = Store(shop, extras)
         val clock = SystemTimeProvider
         val repository = GameRepository(GameStateDataStore(this, clock::nowMillis), clock)
         val viewModel = ViewModelProvider(this, HavenViewModel.factory(repository, clock))[HavenViewModel::class.java]
@@ -35,12 +46,12 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             HavenTheme {
-                CompositionLocalProvider(LocalAudio provides audio) { HavenApp(viewModel) }
+                CompositionLocalProvider(LocalAudio provides audio, LocalStore provides store) { HavenApp(viewModel) }
             }
         }
     }
 
-    override fun onStart() { super.onStart(); audio.setForeground(true) }
+    override fun onStart() { super.onStart(); audio.setForeground(true); extras.resume() }
     override fun onStop() { audio.setForeground(false); super.onStop() }
-    override fun onDestroy() { audio.release(); super.onDestroy() }
+    override fun onDestroy() { audio.release(); extras.close(); shop.close(); super.onDestroy() }
 }

@@ -75,6 +75,7 @@ import com.jeiel85.wildhavenidle.domain.haven.Goals
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
 import com.jeiel85.wildhavenidle.domain.haven.HavenEconomy
 import com.jeiel85.wildhavenidle.renew.ui.theme.Haven
+import com.jeiel85.wildhavenidle.shop.LocalStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -121,6 +122,7 @@ fun HavenApp(viewModel: HavenViewModel, scene: SceneState = remember { SceneStat
                 Beat.Supported -> { audio?.play(Sfx.SUPPORT, 0.8f); audio?.buzz(view) }
                 is Beat.TracesFound -> { audio?.play(Sfx.TRACE); toast = "흔적 ${beat.count}개를 찾았습니다" }
                 is Beat.GoalClaimed -> { audio?.play(Sfx.MILESTONE); toast = "목표 달성 +${NumberFormatter.points(beat.reward)}" }
+                is Beat.AwayDoubled -> { audio?.play(Sfx.MILESTONE); toast = "한 번 더 +${NumberFormatter.points(beat.reward)}" }
                 is Beat.DailyClaimed -> { audio?.play(Sfx.MILESTONE); toast = "오늘의 바구니 +${NumberFormatter.points(beat.reward)}" }
             }
         }
@@ -194,7 +196,7 @@ fun HavenApp(viewModel: HavenViewModel, scene: SceneState = remember { SceneStat
                 when (last) {
                     Panel.TEND -> TendPanel(state, habitat, points, viewModel::upgrade, viewModel::upgradeSanctuary)
                     Panel.ANIMALS -> AnimalsPanel(wildlife, state.traces, points, selected, { selected = it }, viewModel::support) { panel = null; viewModel.release(it) }
-                    Panel.TRAILS -> TrailsPanel(state, points, viewModel::now, viewModel::explore, viewModel::finishExpedition) { panel = null; viewModel.openHabitat(it) }
+                    Panel.TRAILS -> TrailsPanel(state, points, viewModel::now, viewModel::explore, viewModel::shortenExpedition, viewModel::finishExpedition) { panel = null; viewModel.openHabitat(it) }
                     Panel.SETTINGS -> SettingsPanel { panel = null; habitat = Habitat.FOREST; viewModel.reset() }
                 }
             }
@@ -214,7 +216,7 @@ fun HavenApp(viewModel: HavenViewModel, scene: SceneState = remember { SceneStat
                 audio?.play(when (moment) { is Moment.Away -> Sfx.AWAY; is Moment.Released -> Sfx.RELEASE; else -> Sfx.JOIN })
                 audio?.buzz(view, true)
             }
-            MomentView(moment, wildlife, viewModel::dismissMoment)
+            MomentView(moment, wildlife, viewModel::doubleAway, viewModel::dismissMoment)
         }
     }
 }
@@ -325,7 +327,7 @@ private fun BottomBar(state: GameState, open: Panel?, wildlife: List<WildlifeSub
 }
 
 @Composable
-private fun MomentView(moment: Moment, wildlife: List<WildlifeSubject>, onClose: () -> Unit) {
+private fun MomentView(moment: Moment, wildlife: List<WildlifeSubject>, onDouble: () -> Unit, onClose: () -> Unit) {
     val rise = remember(moment) { Animatable(0f) }
     val walk = remember(moment) { Animatable(0f) }
     LaunchedEffect(moment) {
@@ -382,6 +384,7 @@ private fun MomentView(moment: Moment, wildlife: List<WildlifeSubject>, onClose:
                     Text("새 시설과 새 구조 신호가 열렸습니다", color = Haven.InkSoft, style = MaterialTheme.typography.bodyLarge)
                 }
             }
+            if (moment is Moment.Away) ExtraButton("한 번 더 받기", "extra_away", onDouble)
             HavenButton(onClose, Modifier.fillMaxWidth().testTag("moment_close"), Tone.GOLD) { Text(if (moment is Moment.Away) "받기" else "확인") }
         }
     }

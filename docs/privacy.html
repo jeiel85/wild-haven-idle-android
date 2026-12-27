@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Wild Haven Idle 개인정보처리방침 — 본 앱은 어떠한 개인정보도 수집하지 않습니다.">
+  <meta name="description" content="Wild Haven Idle 개인정보처리방침 — 게임 기록은 기기에만 저장되며, 고를 수 있는 광고와 결제에 Google의 도구를 씁니다.">
   <meta name="theme-color" content="#31543d">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
@@ -119,43 +119,48 @@
 
     <section class="lang active" data-lang="ko">
       <h1>개인정보처리방침</h1>
-      <p class="meta">앱: Wild Haven Idle · 패키지명: com.jeiel85.wildhavenidle · 시행일: 2026년 5월 13일</p>
+      <p class="meta">앱: Wild Haven Idle · 패키지명: com.jeiel85.wildhavenidle · 시행일: 2026년 12월 27일</p>
 
       <div class="callout">
-        <strong>요약.</strong> Wild Haven Idle은 사용자의 개인정보를 수집하지 않습니다. 인터넷 권한을 사용하지 않으며, 광고·분석·로그인·결제 SDK를 포함하지 않습니다. 게임 진행 상황은 사용자의 기기 내부에만 저장됩니다.
+        <strong>요약.</strong> 게임 진행 상황은 사용자의 기기 안에만 저장되고 개발자에게 전송되지 않습니다. 사용자가 골라서 보는 보상형 광고와 광고 제거 구매를 위해 Google의 광고·결제 도구를 쓰며, 이 도구가 아래에 적은 정보를 처리합니다.
       </div>
 
       <h2>1. 개발자 정보</h2>
       <p>본 앱은 개인 개발자 <strong>jeiel85</strong>가 개발 및 운영합니다. 본 방침에 관한 문의는 <a href="mailto:jeiel85@gmail.com">jeiel85@gmail.com</a> 으로 연락 주시기 바랍니다.</p>
 
       <h2>2. 수집·이용하는 개인정보</h2>
-      <p>본 앱은 다음을 포함한 어떠한 개인정보도 수집하지 않습니다.</p>
+      <p>개발자는 개인정보를 직접 수집하지 않습니다. 광고를 제공하기 위해 Google 모바일 광고 SDK가 다음 정보를 자동으로 수집해 Google과 공유합니다.</p>
       <ul>
-        <li>이름, 이메일, 전화번호, 주소 등 식별 정보</li>
-        <li>광고 식별자, 기기 고유 식별자(IMEI, MAC 등)</li>
-        <li>위치 정보</li>
-        <li>연락처, 사진, 파일 등 기기 내 데이터</li>
-        <li>마이크, 카메라, 센서 데이터</li>
-        <li>이용 로그, 접속 기록, 쿠키</li>
+        <li>IP 주소(대략적인 위치를 추정하는 데 쓰일 수 있음)</li>
+        <li>광고 ID 등 기기 식별자</li>
+        <li>광고를 본 기록, 누른 기록 등 앱 안의 상호작용</li>
+        <li>앱 실행 시간, 비정상 종료 등 진단 정보</li>
       </ul>
+      <p>이 정보는 광고 제공, 광고 효과 측정, 부정 이용 방지에 쓰입니다. 광고 제거를 구매하고 구매가 확인된 뒤에는 앱이 광고 SDK를 시작하지 않습니다.</p>
+      <p>광고 제거를 구매하면 Google Play가 결제를 처리합니다. 앱은 구매 여부만 받아 기기에 저장하며, 카드 번호 같은 결제 수단 정보는 받지 않습니다.</p>
+      <p>이름, 이메일, 전화번호, 연락처, 사진, 마이크, 카메라 정보는 수집하지 않습니다.</p>
 
       <h2>3. 권한 사용 내역</h2>
-      <p>본 앱은 추가 권한을 요청하지 않습니다. 인터넷 권한(<code>android.permission.INTERNET</code>)을 포함한 네트워크 권한을 매니페스트에 선언하지 않으므로 외부 서버와의 통신이 발생할 수 없습니다.</p>
+      <p>광고를 받고 구매를 확인하기 위해 인터넷(<code>INTERNET</code>), 네트워크 상태(<code>ACCESS_NETWORK_STATE</code>), 광고 ID(<code>AD_ID</code>), Google Play 결제(<code>BILLING</code>) 권한을 씁니다. 광고 SDK가 기본 전화 상태(<code>READ_BASIC_PHONE_STATE</code>) 등 통신망 종류를 확인하는 권한을 함께 선언합니다. 위치, 카메라, 마이크, 연락처 권한은 요청하지 않습니다. 게임은 인터넷 없이도 할 수 있습니다.</p>
 
       <h2>4. 로컬 데이터 저장</h2>
       <p>게임 진행 상황(보호 동물 목록, 회복 단계, 자원 수치 등)은 Android Jetpack DataStore를 사용하여 사용자의 기기 내부 저장소에만 보관됩니다. 이 데이터는 외부로 전송되지 않으며, 앱을 삭제하면 함께 삭제됩니다.</p>
 
       <h2>5. 제3자 제공 및 외부 SDK</h2>
-      <p>본 앱은 광고 네트워크, 분석 도구, 충돌 보고, 원격 설정, 인증, 결제 등 어떠한 제3자 SDK도 포함하지 않습니다. 따라서 제3자에게 제공되는 데이터가 존재하지 않습니다.</p>
+      <ul>
+        <li>Google 모바일 광고 SDK(AdMob)와 사용자 메시지 플랫폼(광고 동의): <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>, <a href="https://policies.google.com/technologies/partner-sites">Google이 파트너 앱의 정보를 쓰는 방식</a></li>
+        <li>Google Play 결제: <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a></li>
+      </ul>
+      <p>유럽 경제 지역, 영국, 스위스에서는 광고를 요청하기 전에 동의를 묻고, 설정의 "광고 동의 바꾸기"에서 언제든 바꿀 수 있습니다. 분석, 충돌 보고, 로그인 도구는 쓰지 않습니다.</p>
 
       <h2>6. 어린이 개인정보</h2>
-      <p>본 앱은 13세 미만 어린이를 주요 대상으로 하지 않지만 모든 연령이 안전하게 이용할 수 있도록 설계되었습니다. 어린이를 포함한 모든 사용자로부터 어떠한 개인정보도 수집하지 않습니다.</p>
+      <p>본 앱은 만 13세 이상을 대상으로 하며, 13세 미만 어린이를 대상으로 하지 않습니다.</p>
 
       <h2>7. 데이터 보안</h2>
-      <p>수집 및 전송되는 데이터가 없으므로 외부 침해 위험이 발생하지 않습니다. 기기 내부에 저장된 게임 데이터는 Android 운영체제가 제공하는 앱별 샌드박스 보호를 따릅니다.</p>
+      <p>기기에 저장된 게임 데이터는 Android 운영체제가 제공하는 앱별 샌드박스 보호를 따릅니다. Google의 도구가 보내는 정보는 암호화된 연결로 전송됩니다.</p>
 
       <h2>8. 사용자의 권리</h2>
-      <p>본 앱은 사용자 데이터를 보관하지 않으므로 별도의 열람·수정·삭제 절차가 필요하지 않습니다. 기기 내 저장된 게임 데이터를 모두 삭제하려면 앱을 제거하거나 시스템 설정에서 앱 데이터를 삭제하시면 됩니다.</p>
+      <p>개발자는 사용자 데이터를 보관하지 않습니다. 광고 ID는 Android 설정의 Google → 광고에서 재설정하거나 삭제할 수 있습니다. 기기 안의 게임 데이터를 지우려면 앱의 설정에서 기록을 지우거나 앱을 삭제하시면 됩니다.</p>
 
       <h2>9. 방침 변경</h2>
       <p>법령 또는 앱 기능 변경에 따라 본 방침이 개정될 수 있으며, 변경 시 본 페이지에 즉시 반영하고 시행일을 갱신합니다. 중요한 변경 사항은 앱 업데이트 노트를 통해 안내합니다.</p>
@@ -166,43 +171,48 @@
 
     <section class="lang" data-lang="en">
       <h1>Privacy Policy</h1>
-      <p class="meta">App: Wild Haven Idle · Package: com.jeiel85.wildhavenidle · Effective date: May 13, 2026</p>
+      <p class="meta">App: Wild Haven Idle · Package: com.jeiel85.wildhavenidle · Effective date: December 27, 2026</p>
 
       <div class="callout">
-        <strong>Summary.</strong> Wild Haven Idle does not collect any personal information. The app does not request the internet permission and includes no advertising, analytics, login, or payment SDKs. Game progress is stored only on the user's device.
+        <strong>Summary.</strong> Game progress is stored only on your device and is not sent to the developer. The app uses Google's advertising and billing tools for rewarded ads that you choose to watch and for the purchase that removes ads. Those tools process the information listed below.
       </div>
 
       <h2>1. Developer</h2>
       <p>This app is developed and operated by an individual developer, <strong>jeiel85</strong>. For inquiries about this policy, please contact <a href="mailto:jeiel85@gmail.com">jeiel85@gmail.com</a>.</p>
 
       <h2>2. Personal data we collect</h2>
-      <p>We do not collect any personal data, including but not limited to:</p>
+      <p>The developer does not collect personal data directly. To serve ads, the Google Mobile Ads SDK automatically collects the following and shares it with Google:</p>
       <ul>
-        <li>Names, email addresses, phone numbers, or postal addresses</li>
-        <li>Advertising identifiers or device identifiers (IMEI, MAC, etc.)</li>
-        <li>Location information</li>
-        <li>Contacts, photos, or other files on the device</li>
-        <li>Microphone, camera, or sensor data</li>
-        <li>Usage logs, access logs, or cookies</li>
+        <li>IP address, which may be used to estimate a general location</li>
+        <li>Device identifiers such as the advertising ID</li>
+        <li>Interactions in the app such as ad views and taps</li>
+        <li>Diagnostic information such as app launch time and crashes</li>
       </ul>
+      <p>It is used for advertising, ad measurement and fraud prevention. Once a purchase that removes ads is confirmed, the app no longer starts the ads SDK.</p>
+      <p>Google Play handles the payment when you buy the removal of ads. The app receives only whether it was purchased and stores that on the device. It never receives card or other payment details.</p>
+      <p>The app does not collect names, email addresses, phone numbers, contacts, photos, microphone or camera data.</p>
 
       <h2>3. Permissions</h2>
-      <p>The app does not request any additional permissions. It does not declare the internet permission (<code>android.permission.INTERNET</code>) or any other network permission in its manifest, which makes communication with external servers technically impossible.</p>
+      <p>To receive ads and confirm purchases the app uses the internet (<code>INTERNET</code>), network state (<code>ACCESS_NETWORK_STATE</code>), advertising ID (<code>AD_ID</code>) and Google Play billing (<code>BILLING</code>) permissions. The ads SDK also declares permissions that tell the type of network, such as basic phone state (<code>READ_BASIC_PHONE_STATE</code>). Location, camera, microphone and contacts permissions are not requested. The game can be played without the internet.</p>
 
       <h2>4. Local data storage</h2>
       <p>Game progress (rescued animals, recovery stages, resource counts, etc.) is stored only on the user's device using Android Jetpack DataStore. This data is never transmitted externally and is removed when the app is uninstalled.</p>
 
       <h2>5. Third parties and external SDKs</h2>
-      <p>The app contains no third-party SDKs for advertising, analytics, crash reporting, remote configuration, authentication, or payments. No data is shared with any third party.</p>
+      <ul>
+        <li>Google Mobile Ads SDK (AdMob) and User Messaging Platform (ad consent): <a href="https://policies.google.com/privacy">Google Privacy Policy</a>, <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from partner apps</a></li>
+        <li>Google Play billing: <a href="https://policies.google.com/privacy">Google Privacy Policy</a></li>
+      </ul>
+      <p>In the European Economic Area, the United Kingdom and Switzerland the app asks for consent before requesting ads, and it can be changed at any time in the settings. No analytics, crash reporting or sign-in tools are used.</p>
 
       <h2>6. Children's privacy</h2>
-      <p>The app is not primarily directed at children under 13, but it is designed to be safe for all ages. We do not collect any personal information from any user, including children.</p>
+      <p>The app is intended for users aged 13 and over and is not directed at children under 13.</p>
 
       <h2>7. Data security</h2>
-      <p>Because no data is collected or transmitted, there is no external exposure risk. Game data stored on the device is protected by Android's per-app sandbox.</p>
+      <p>Game data stored on the device is protected by Android's per-app sandbox. Information sent by Google's tools travels over encrypted connections.</p>
 
       <h2>8. User rights</h2>
-      <p>Since we do not retain any user data, no access, correction, or deletion procedure is required. To remove the locally stored game data, uninstall the app or clear the app data via system settings.</p>
+      <p>The developer does not retain user data. You can reset or delete the advertising ID in Android settings under Google → Ads. To remove the game data on your device, erase the record in the app settings or uninstall the app.</p>
 
       <h2>9. Changes to this policy</h2>
       <p>This policy may be revised due to legal or feature changes. Any updates will be reflected on this page with the effective date updated. Material changes will be announced in app release notes.</p>
