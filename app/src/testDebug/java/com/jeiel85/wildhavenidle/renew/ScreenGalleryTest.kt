@@ -1,5 +1,6 @@
 package com.jeiel85.wildhavenidle.renew
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -24,8 +25,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import kotlin.random.Random
 
 private const val T0 = 1_700_000_000_000L
@@ -67,7 +70,11 @@ class ScreenGalleryTest {
         return viewModel
     }
 
-    private fun run(millis: Long) = rule.mainClock.advanceTimeBy(millis)
+    // 화면 시계와 안드로이드 메인 루퍼(뷰모델의 지연)를 함께 흘린다.
+    private fun run(millis: Long) {
+        rule.mainClock.advanceTimeBy(millis)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+    }
     private fun shot(name: String) = rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     private fun tap(tag: String) { rule.onNodeWithTag(tag).performClick(); run(1_200) }
 
@@ -77,7 +84,7 @@ class ScreenGalleryTest {
         shot("01_start")
         tap("nav_tend"); shot("02_tend_start")
         tap("nav_trails"); shot("03_trails_start")
-        tap("explore_quick_forest"); shot("04_expedition")
+        tap("explore_quick_forest_001"); shot("04_expedition")
         assertEquals("hedgehog_001", store.gameState.value.expedition?.animalId)
     }
 
@@ -92,7 +99,7 @@ class ScreenGalleryTest {
         rule.onNodeWithTag("scene").performTouchInput { up() }
         assertTrue(viewModel.pending.value > 0.0)
         run(1_000)
-        rule.waitUntil(5_000) { run(50); store.gameState.value.lightsCollected > 900 }
+        assertTrue(store.gameState.value.lightsCollected > 900)
         tap("goal"); shot("06_goal_claimed")
         assertEquals(1, store.gameState.value.goalIndex)
     }

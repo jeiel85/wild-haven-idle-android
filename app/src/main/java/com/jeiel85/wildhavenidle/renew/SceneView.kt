@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
@@ -158,10 +160,11 @@ class SceneState(private val random: Random = Random.Default) {
         lights.forEach { l ->
             val fade = (l.age / 0.4f).coerceAtMost(1f) * ((LIGHT_LIFE - l.age) / 1.2f).coerceIn(0f, 1f)
             val c = Offset(l.x * size.width, l.y * size.height)
-            val r = unit * (if (l.golden) 0.034f else 0.024f) * (1f + 0.12f * sin(time * 3f + l.phase))
-            val tint = if (l.golden) Haven.Gold else Haven.Light
+            val r = unit * (if (l.golden) 0.036f else 0.027f) * (1f + 0.12f * sin(time * 3f + l.phase))
+            // 밝은 풀밭과 하늘 위에서도 보이도록 따뜻한 빛무리를 두른다.
+            val tint = if (l.golden) Haven.Gold else Color(0xFFFFD35E)
             drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = 0.85f * fade), tint.copy(alpha = 0.25f * fade), Color.Transparent), c, r * 2.8f), r * 2.8f, c)
-            drawCircle(Color.White.copy(alpha = 0.95f * fade), r * 0.55f, c)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFEF2), Color(0xFFFFEDB0), tint), c, r * 0.75f), r * 0.75f, c, alpha = fade)
             if (l.golden) repeat(4) { k ->
                 rotate(k * 90f + time * 40f, c) { drawLine(Color.White.copy(alpha = 0.8f * fade), c + Offset(0f, -r * 0.8f), c + Offset(0f, -r * 1.9f), unit * 0.004f) }
             }
@@ -275,17 +278,19 @@ fun HavenScene(
             }
         },
     ) {
+        // 가로 화면은 맨 아래 풀숲 대신 물가가 보이게 자른다.
+        val crop = if (LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) BiasAlignment(0f, 0.3f) else Alignment.BottomCenter
         val art = HavenArt.scenes(habitat)
         val step = restoration * (art.size - 1)
         art.forEachIndexed { i, res ->
             // 다음 풍경이 앞 풍경 위로 서서히 배어 나온다.
             val alpha = if (i == 0) 1f else (step - (i - 1)).coerceIn(0f, 1f)
             if (alpha > 0f && step < i + 1f) {
-                Image(painterResource(res), null, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }, contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter)
+                Image(painterResource(res), null, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }, contentScale = ContentScale.Crop, alignment = crop)
             }
         }
         Canvas(Modifier.fillMaxSize()) {
-            val unit = minOf(size.width, size.height * 0.6f)
+            val unit = sceneUnit(size)
             here.forEach { (w, pose) ->
                 val (stand, rest) = images.getValue(w.id)
                 drawAnimal(w, pose, stand, rest, scene)
@@ -297,10 +302,14 @@ fun HavenScene(
 
 private const val FAR_Y = 0.475f
 
+/** 동물과 빛의 크기를 재는 자. 가로 화면에서는 높이에 맞춰 키운다. */
+private fun sceneUnit(size: Size): Float =
+    if (size.width > size.height) size.height * 0.85f else minOf(size.width, size.height * 0.6f)
+
 private class Frame(val x: Float, val y: Float, val width: Float)
 
 private fun frameOf(w: WildlifeSubject, pose: Pose, size: Size): Frame {
-    val unit = minOf(size.width, size.height * 0.6f)
+    val unit = sceneUnit(size)
     return if (w.currentStage == RecoveryStage.RETURNED_TO_WILD) {
         Frame(pose.x * size.width, (FAR_Y + pose.y * 0.03f) * size.height, pose.width * unit * 0.42f)
     } else {
@@ -337,9 +346,9 @@ private fun DrawScope.drawAnimal(w: WildlifeSubject, pose: Pose, stand: ImageBit
         // 빛을 품고 있다는 표시
         repeat(3) { i ->
             val p = (scene.time * 0.35f + i / 3f + seed) % 1f
-            val c = foot + Offset(sin(i * 2.4f + seed + p * 2f) * frame.width * 0.38f, -height * (0.35f + p * 0.75f))
+            val c = foot + Offset((if (i % 2 == 0) -1f else 1f) * frame.width * (0.46f + 0.08f * sin(p * 6f + i)), -height * (0.1f + p * 0.95f))
             val a = sin(p * PI.toFloat())
-            val r = frame.width * 0.055f
+            val r = frame.width * 0.045f
             drawCircle(Brush.radialGradient(listOf(Haven.Light.copy(alpha = a), Color.Transparent), c, r * 1.9f), r * 1.9f, c, blendMode = BlendMode.Screen)
             drawCircle(Color.White.copy(alpha = a), r * 0.35f, c)
         }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -133,7 +134,7 @@ private fun FacilityRow(state: GameState, facility: Facility, points: Double, bu
             Label("초당 +${NumberFormatter.rate(gain)}", color = Haven.Moss)
             if (next != null) {
                 Meter((level - from) / (next - from).toFloat(), Modifier.fillMaxWidth().height(7.dp), Haven.Gold)
-                Text("${next}레벨에서 생산 2배", color = Haven.InkSoft, style = MaterialTheme.typography.labelSmall)
+                Text("${next}레벨에 2배", maxLines = 1, color = Haven.InkSoft, style = MaterialTheme.typography.labelSmall)
             }
         }
         HavenButton({ onUpgrade(facility, count) }, Modifier.width(112.dp).testTag("upgrade_${facility.id}"), enabled = points >= cost) {
@@ -188,8 +189,9 @@ fun AnimalsPanel(
                     Text(focus.unlockHint, color = Haven.InkSoft, style = MaterialTheme.typography.bodyMedium)
                     if (trail != null) Label("${trail.habitat.title} · 흔적 ${traces[focus.id] ?: 0}/${trail.traces}", color = Haven.Ochre)
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(focus.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                    // 좁은 화면이나 큰 글씨에서는 상태가 이름 아래로 내려간다.
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text(focus.name, style = MaterialTheme.typography.headlineSmall)
                         Label(focus.currentStage.label, color = if (focus.currentStage == RecoveryStage.READY_TO_RETURN) Haven.Ochre else Haven.Moss)
                     }
                     Text(focus.rescueStory, color = Haven.InkSoft, style = MaterialTheme.typography.bodyMedium)
