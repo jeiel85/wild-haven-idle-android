@@ -173,7 +173,7 @@ class ScreenGalleryTest {
         val extras = FakeExtras()
         val viewModel = show(late.copy(lastSavedAt = T0 - 3 * 3_600_000L), Store(FakeShop(Offer.Open("₩3,900")), extras))
         rule.runOnIdle { kotlinx.coroutines.MainScope().launch { viewModel.runWhileVisible() } }
-        run(1_500); shot("30_away_extra")
+        run(500); run(1_500); shot("30_away_extra")
         val away = viewModel.moments.value.filterIsInstance<Moment.Away>().single()
         tap("extra_away")
         assertEquals(1, viewModel.moments.value.size)

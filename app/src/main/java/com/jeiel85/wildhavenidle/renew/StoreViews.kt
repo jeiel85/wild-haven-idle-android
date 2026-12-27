@@ -48,10 +48,10 @@ fun StoreRows() {
             Text("광고 제거", style = MaterialTheme.typography.titleMedium)
             Label(
                 when (offer) {
-                    Offer.Owned -> "구매했습니다. 덤을 광고 없이 하루 ${DailyCount.PER_DAY}번 받습니다"
+                    Offer.Owned -> "구매했습니다. 광고를 보지 않고 하루 ${DailyCount.PER_DAY}번 보상을 받습니다"
                     Offer.Waiting -> "결제가 끝나면 적용됩니다"
                     Offer.Asking -> "Google Play에 확인하고 있습니다"
-                    is Offer.Open -> "한 번 구매하면 덤을 광고 없이 하루 ${DailyCount.PER_DAY}번 받습니다"
+                    is Offer.Open -> "한 번 구매하면 광고를 보지 않고 하루 ${DailyCount.PER_DAY}번 보상을 받습니다"
                     is Offer.Closed -> when (offer.why) {
                         Why.NoPlay -> "이 기기에서는 Google Play 결제를 쓸 수 없습니다"
                         Why.NotOnSale -> "지금은 판매하지 않습니다"
