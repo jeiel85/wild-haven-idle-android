@@ -7,11 +7,20 @@ import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import com.jeiel85.wildhavenidle.domain.balance.BalanceCalculator
 import com.jeiel85.wildhavenidle.domain.dailybonus.DailyBonusRules
 import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
+import com.jeiel85.wildhavenidle.domain.haven.Expedition
+import com.jeiel85.wildhavenidle.domain.haven.Facility
+import com.jeiel85.wildhavenidle.domain.haven.Goals
+import com.jeiel85.wildhavenidle.domain.haven.Habitat
+import com.jeiel85.wildhavenidle.domain.haven.HavenEconomy
+import com.jeiel85.wildhavenidle.domain.haven.Trails
 import com.jeiel85.wildhavenidle.domain.offline.OfflineSettlement
 import com.jeiel85.wildhavenidle.domain.usecase.CheckUnlockConditionsUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+/** 탐사 한 번의 결과. */
+data class ExpeditionResult(val animalId: String, val traces: Int, val joined: Boolean)
 
 class GameRepository(
     private val localDataStore: GameStateStore,
@@ -46,11 +55,7 @@ class GameRepository(
      * 그 사이 시간이 여기서 정산된다.
      */
     suspend fun settleOfflineReward(): OfflineSettlement = mutate { current, now ->
-        val productionPerSecond = BalanceCalculator.calculateTotalProductionPerSecond(
-            sanctuaryLevel = current.sanctuaryLevel,
-            protectedAnimals = current.protectedAnimals,
-            definitions = AnimalDefinitions.mvpAnimals,
-        )
+        val productionPerSecond = HavenEconomy.production(current)
         val offlineReward = BalanceCalculator.calculateOfflineReward(
             lastSavedAt = current.lastSavedAt,
             now = now,
@@ -188,6 +193,99 @@ class GameRepository(
         true
     }
 
+    /** 모은 빛 [count]개를 [amount]만큼의 포인트로 더한다. */
+    suspend fun collectLights(amount: Double, count: Int) = mutate { current, now ->
+        localDataStore.save(
+            applyUnlocks(
+                current.copy(
+                    carePoint = current.carePoint + amount,
+                    lightsCollected = current.lightsCollected + count,
+                    lastSavedAt = nextSavedAt(current, now),
+                ),
+                now,
+            ),
+        )
+    }
+
+    /** 시설을 [count]번 가꾼다. 포인트가 모자라거나 서식지가 닫혀 있으면 아무 일도 없다. @return 가꾼 횟수 */
+    suspend fun upgradeFacility(facility: Facility, count: Int): Int = mutate { current, now ->
+        val level = current.facilities[facility.id] ?: 0
+        val cost = facility.cost(level, count)
+        if (count < 1 || facility.habitat.id !in current.unlockedHabitatIds || current.carePoint < cost) return@mutate 0
+        localDataStore.save(
+            applyUnlocks(
+                current.copy(
+                    carePoint = current.carePoint - cost,
+                    facilities = current.facilities + (facility.id to level + count),
+                    lastSavedAt = nextSavedAt(current, now),
+                ),
+                now,
+            ),
+        )
+        count
+    }
+
+    suspend fun openHabitat(habitat: Habitat): Boolean = mutate { current, now ->
+        if (habitat.id in current.unlockedHabitatIds || current.carePoint < habitat.openCost || current.protectedAnimals.size < habitat.openAnimals) {
+            return@mutate false
+        }
+        localDataStore.save(
+            current.copy(
+                carePoint = current.carePoint - habitat.openCost,
+                unlockedHabitatIds = current.unlockedHabitatIds + habitat.id,
+                lastSavedAt = nextSavedAt(current, now),
+            ),
+        )
+        true
+    }
+
+    /** 구조 신호를 따라 나선다. 한 번에 한 곳만 갈 수 있다. */
+    suspend fun startExpedition(animalId: String, careful: Boolean): Boolean = mutate { current, now ->
+        val trail = Trails.open(current).find { it.animalId == animalId }
+        if (trail == null || current.expedition != null) return@mutate false
+        localDataStore.save(
+            current.copy(
+                expedition = Expedition(animalId, careful, now + Trails.seconds(trail, careful) * 1000L),
+                lastSavedAt = nextSavedAt(current, now),
+            ),
+        )
+        true
+    }
+
+    /** 돌아온 탐사의 흔적을 더한다. 흔적이 다 모이면 그 동물이 합류한다. */
+    suspend fun finishExpedition(): ExpeditionResult? = mutate { current, now ->
+        val done = current.expedition?.takeIf { now >= it.endsAt } ?: return@mutate null
+        val trail = Trails.of(done.animalId)
+        val total = (current.traces[done.animalId] ?: 0) + Trails.found(done.careful)
+        val joined = trail != null && total >= trail.traces && current.protectedAnimals.none { it.animalId == done.animalId }
+        val updated = current.copy(
+            expedition = null,
+            traces = if (joined) current.traces - done.animalId else current.traces + (done.animalId to total),
+            protectedAnimals = if (joined) current.protectedAnimals + ProtectedAnimal(done.animalId, 1, now) else current.protectedAnimals,
+            discoveredAnimalIds = if (joined) current.discoveredAnimalIds + done.animalId else current.discoveredAnimalIds,
+            lastSavedAt = nextSavedAt(current, now),
+        )
+        localDataStore.save(applyUnlocks(updated, now))
+        ExpeditionResult(done.animalId, Trails.found(done.careful), joined)
+    }
+
+    /** 이룬 목표의 보상을 받고 다음 목표로 넘어간다. @return 받은 포인트, 아직 못 이뤘으면 0 */
+    suspend fun claimGoal(): Double = mutate { current, now ->
+        val goal = Goals.current(current)?.takeIf { it.isMet(current) } ?: return@mutate 0.0
+        val reward = maxOf(goal.reward, HavenEconomy.production(current) * Goals.REWARD_SECONDS)
+        localDataStore.save(
+            applyUnlocks(
+                current.copy(
+                    carePoint = current.carePoint + reward,
+                    goalIndex = current.goalIndex + 1,
+                    lastSavedAt = nextSavedAt(current, now),
+                ),
+                now,
+            ),
+        )
+        reward
+    }
+
     suspend fun resetData() {
         mutate { _, now ->
             localDataStore.save(GameState.initial(now))
@@ -216,11 +314,7 @@ class GameRepository(
             return@mutate 0.0
         }
 
-        val productionPerSecond = BalanceCalculator.calculateTotalProductionPerSecond(
-            sanctuaryLevel = current.sanctuaryLevel,
-            protectedAnimals = current.protectedAnimals,
-            definitions = AnimalDefinitions.mvpAnimals,
-        )
+        val productionPerSecond = HavenEconomy.production(current)
         val reward = DailyBonusRules.computeReward(productionPerSecond)
 
         val updated = current.copy(
@@ -235,11 +329,7 @@ class GameRepository(
     }
 
     private fun applyUnlocks(state: GameState, now: Long): GameState {
-        val productionPerSecond = BalanceCalculator.calculateTotalProductionPerSecond(
-            sanctuaryLevel = state.sanctuaryLevel,
-            protectedAnimals = state.protectedAnimals,
-            definitions = AnimalDefinitions.mvpAnimals,
-        )
+        val productionPerSecond = HavenEconomy.production(state)
 
         val newlyUnlocked = checkUnlockConditions(
             gameState = state,

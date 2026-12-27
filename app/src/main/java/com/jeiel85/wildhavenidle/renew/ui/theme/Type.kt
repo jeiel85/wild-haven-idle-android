@@ -2,45 +2,20 @@ package com.jeiel85.wildhavenidle.renew.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.BaselineShift
+private fun style(size: Int, line: Int, weight: FontWeight) =
+    TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, fontFeatureSettings = "tnum")
 
-// Set of Material typography styles to start with
-val Typography =
-  Typography(
-    bodyLarge =
-      TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp,
-      ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Bold,
-        fontStyle = FontStyle.Italic,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Bold,
-        fontStyle = FontStyle.Italic,
-        fontSize = 20.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 10.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 1.5.sp
-    )
-  )
+val HavenTypography = Typography(
+    displaySmall = style(32, 38, FontWeight.ExtraBold),
+    headlineSmall = style(22, 28, FontWeight.ExtraBold),
+    titleLarge = style(19, 25, FontWeight.Bold),
+    titleMedium = style(16, 21, FontWeight.Bold),
+    bodyLarge = style(15, 22, FontWeight.Normal),
+    bodyMedium = style(14, 20, FontWeight.Normal),
+    labelLarge = style(14, 18, FontWeight.Bold),
+    labelMedium = style(12, 16, FontWeight.SemiBold),
+    labelSmall = style(11, 14, FontWeight.SemiBold),
+)

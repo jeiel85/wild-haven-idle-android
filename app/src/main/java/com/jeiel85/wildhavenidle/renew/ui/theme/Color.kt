@@ -2,33 +2,18 @@ package com.jeiel85.wildhavenidle.renew.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Artistic Flair Nature Sanctuary Palette
-val ArtisticOlive = Color(0xFF4A6741)
-val ArtisticSage = Color(0xFF8DA17F)
-val ArtisticIvory = Color(0xFFFDFAF5)
-val ArtisticCharcoal = Color(0xFF2C2C2C)
-val ArtisticTerraCotta = Color(0xFFD4A373)
-val ArtisticEarthySand = Color(0xFFF5F2ED)
-val LightSurface = Color(0xFFFFFFFF)
-
-// Compatibility Bindings for Artistic Style Upgrade
-val ForestGreen = ArtisticOlive
-val SoftSageGreen = ArtisticSage
-val MidSageGreen = ArtisticSage
-val DeepMoss = Color(0xFF2B3C26)
-val WarmIvory = ArtisticIvory
-val WarmSand = ArtisticEarthySand
-val EarthBrown = ArtisticSage
-val SoftSkyBlue = ArtisticEarthySand
-val CharcoalText = ArtisticCharcoal
-val MutedGold = ArtisticTerraCotta
-
-// Core Scheme mappings
-val PrimaryGreen = ArtisticOlive
-val PrimaryDarkMoss = DeepMoss
-val AccentSkyBlue = ArtisticSage
-val AccentGold = ArtisticTerraCotta
-val BackgroundIvory = ArtisticIvory
-val CardSand = ArtisticEarthySand
-val TextCharcoal = ArtisticCharcoal
-val TextMuted = ArtisticSage
+/** 수채화 배경에 맞춘 종이·이끼·황토 배색. */
+object Haven {
+    val Paper = Color(0xFFFBF5E6)
+    val PaperDeep = Color(0xFFF0E6CD)
+    val Line = Color(0xFFD9C9A3)
+    val Ink = Color(0xFF2F3A2A)
+    val InkSoft = Color(0xFF5E6650)
+    val Moss = Color(0xFF4C6B3C)
+    val MossDeep = Color(0xFF34502A)
+    val Leaf = Color(0xFF86A862)
+    val Ochre = Color(0xFFB9772B)
+    val Gold = Color(0xFFF6C453)
+    val Light = Color(0xFFFFF3C4)
+    val Berry = Color(0xFFA23B3B)
+}

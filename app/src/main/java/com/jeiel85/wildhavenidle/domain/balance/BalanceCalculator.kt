@@ -3,6 +3,7 @@ package com.jeiel85.wildhavenidle.domain.balance
 import com.jeiel85.wildhavenidle.data.model.AnimalDefinition
 import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import com.jeiel85.wildhavenidle.data.model.Rarity
+import com.jeiel85.wildhavenidle.data.model.UnlockCondition
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
@@ -76,6 +77,8 @@ object BalanceCalculator {
     }
 
     fun getRecoveryBaseCost(definition: AnimalDefinition): Double {
+        // 흔적으로 만나는 동물은 만나는 때가 저마다 달라, 그때의 생산에 맞춘 값을 쓴다.
+        if (definition.unlockCondition is UnlockCondition.TracesFound) return definition.baseSupportBonus * 60.0
         return when (definition.rarity) {
             Rarity.COMMON -> when (definition.id) {
                 "rabbit_001" -> 50.0

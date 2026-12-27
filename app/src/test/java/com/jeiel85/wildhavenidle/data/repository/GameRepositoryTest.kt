@@ -3,8 +3,7 @@ package com.jeiel85.wildhavenidle.data.repository
 import com.jeiel85.wildhavenidle.data.local.GameStateStore
 import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
-import com.jeiel85.wildhavenidle.domain.balance.BalanceCalculator
-import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
+import com.jeiel85.wildhavenidle.domain.haven.HavenEconomy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -24,7 +23,7 @@ private const val HOUR = 60 * MINUTE
 private const val T0 = 1_700_000_000_000L
 
 /** 실제 DataStore처럼 읽기·쓰기 사이에 다른 코루틴이 끼어들 수 있게 yield 하는 메모리 저장소. */
-private class FakeGameStateStore(initial: GameState) : GameStateStore {
+internal class FakeGameStateStore(initial: GameState) : GameStateStore {
     val state = MutableStateFlow(initial)
     var failLoad = false
     var saveCount = 0
@@ -44,16 +43,12 @@ private class FakeGameStateStore(initial: GameState) : GameStateStore {
     }
 }
 
-private class MutableClock(var now: Long) : com.jeiel85.wildhavenidle.core.time.TimeProvider {
+internal class MutableClock(var now: Long) : com.jeiel85.wildhavenidle.core.time.TimeProvider {
     override fun nowMillis(): Long = now
 }
 
 private fun productionOf(state: GameState): Double =
-    BalanceCalculator.calculateTotalProductionPerSecond(
-        sanctuaryLevel = state.sanctuaryLevel,
-        protectedAnimals = state.protectedAnimals,
-        definitions = AnimalDefinitions.mvpAnimals,
-    )
+    HavenEconomy.production(state)
 
 class GameRepositoryTest {
 
@@ -228,7 +223,8 @@ class GameRepositoryTest {
         assertTrue(repository.returnToWild("rabbit_001"))
 
         val afterReturn = store.state.value
-        assertEquals(productionBefore, productionOf(afterReturn), 0.0001)
+        // 떠난 뒤에도 기여는 남고, 돌려보낸 보람으로 전체 생산이 오른다.
+        assertEquals(productionBefore * HavenEconomy.RETURN_BONUS, productionOf(afterReturn), 0.0001)
         assertEquals(2, afterReturn.protectedAnimals.size)
         assertEquals(1_000_000.0, afterReturn.carePoint, 0.0)
 
