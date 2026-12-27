@@ -22,12 +22,12 @@ Wild Haven Idle Google Play Console 스토어 등록정보 업로드용 그래�
 |---|---|---|
 | `play-console-current/icon-512.png` | 앱 아이콘 | 512×512 PNG, 16.8 KB |
 | `play-console-current/feature-graphic-1024x500.png` | 기능 그래픽 | 1024×500 PNG, 80.9 KB |
-| `play-console-current/phone-screenshots/01-sanctuary.png` | 휴대전화 스크린샷 | 1080×2340 PNG |
-| `play-console-current/phone-screenshots/02-animals.png` | 휴대전화 스크린샷 | 1080×2340 PNG |
-| `play-console-current/phone-screenshots/03-animals-real-data.png` | 휴대전화 스크린샷 | 1080×2340 PNG |
-| `play-console-current/phone-screenshots/04-restore.png` | 휴대전화 스크린샷 | 1080×2340 PNG |
-| `play-console-current/phone-screenshots/05-explore.png` | 휴대전화 스크린샷 | 1080×2340 PNG |
-| `play-console-current/phone-screenshots/06-settings.png` | 휴대전화 스크린샷 | 1080×2340 PNG |
+| `play-console-current/phone-screenshots/01-wetland.png` | 휴대전화 스크린샷 | 1080×1920 PNG |
+| `play-console-current/phone-screenshots/02-forest.png` | 휴대전화 스크린샷 | 1080×1920 PNG |
+| `play-console-current/phone-screenshots/03-mountain.png` | 휴대전화 스크린샷 | 1080×1920 PNG |
+| `play-console-current/phone-screenshots/04-new-animal.png` | 휴대전화 스크린샷 | 1080×1920 PNG |
+| `play-console-current/phone-screenshots/05-records.png` | 휴대전화 스크린샷 | 1080×1920 PNG |
+| `play-console-current/phone-screenshots/06-tending.png` | 휴대전화 스크린샷 | 1080×1920 PNG |
 
 ## 생성 스크립트
 
