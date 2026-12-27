@@ -36,4 +36,6 @@ sealed class UnlockCondition {
     data class RecoveryStageReached(val animalId: String, val stage: Int) : UnlockCondition()
     data class TotalProductionReached(val productionPerSecond: Double) : UnlockCondition()
     data class ProtectedAnimalCountReached(val count: Int) : UnlockCondition()
+    /** 구조 신호를 따라가 흔적을 모두 모으면 만난다(`Trails`). */
+    data object TracesFound : UnlockCondition()
 }

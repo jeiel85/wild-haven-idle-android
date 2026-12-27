@@ -641,31 +641,9 @@ app/src/main/java/com/jeiel85/wildhavenidle/
 │   │   └── BalanceCalculator.kt
 │   ├── definitions/
 │   │   └── AnimalDefinitions.kt
-│   └── usecase/
-│       ├── LoadGameUseCase.kt
-│       ├── TickGameUseCase.kt
-│       ├── SupportAnimalRecoveryUseCase.kt
-│       ├── UpgradeSanctuaryUseCase.kt
-│       └── CalculateOfflineRewardUseCase.kt
-├── presentation/
-│   ├── home/
-│   │   ├── HomeScreen.kt
-│   │   ├── HomeViewModel.kt
-│   │   └── HomeUiState.kt
-│   ├── animals/
-│   │   ├── AnimalListScreen.kt
-│   │   └── AnimalListViewModel.kt
-│   ├── archive/
-│   │   ├── ArchiveScreen.kt
-│   │   └── ArchiveViewModel.kt
-│   ├── settings/
-│   │   └── SettingsScreen.kt
-│   └── components/
-│       ├── AnimalCard.kt
-│       ├── CurrencyHeader.kt
-│       └── OfflineRewardDialog.kt
-└── navigation/
-    └── AppNavGraph.kt
+│   └── haven/
+│       └── Haven.kt        서식지·시설·탐사·목표·생산 규칙
+└── renew/              화면 전부 (HavenApp, SceneView, Panels, Kit, HavenArt, HavenAudio, HavenViewModel)
 ```
 
 ---

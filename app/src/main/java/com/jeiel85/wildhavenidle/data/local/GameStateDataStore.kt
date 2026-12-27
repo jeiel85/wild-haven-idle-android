@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.jeiel85.wildhavenidle.data.model.GameState
+import com.jeiel85.wildhavenidle.domain.haven.Expedition
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -56,6 +57,11 @@ class GameStateDataStore(
             preferences[Keys.discoveredAnimalIds] = gameState.discoveredAnimalIds.joinToString(LIST_SEPARATOR)
             preferences[Keys.unlockedHabitatIds] = gameState.unlockedHabitatIds.joinToString(LIST_SEPARATOR)
             preferences[Keys.onboardingCompleted] = gameState.onboardingCompleted
+            preferences[Keys.facilities] = encodeCounts(gameState.facilities)
+            preferences[Keys.traces] = encodeCounts(gameState.traces)
+            preferences[Keys.expedition] = gameState.expedition?.let { "${it.animalId}:${it.careful}:${it.endsAt}" }.orEmpty()
+            preferences[Keys.goalIndex] = gameState.goalIndex
+            preferences[Keys.lightsCollected] = gameState.lightsCollected
             val claimedAt = gameState.lastDailyBonusClaimedAtMillis
             if (claimedAt != null) {
                 preferences[Keys.lastDailyBonusClaimedAt] = claimedAt
@@ -88,6 +94,11 @@ class GameStateDataStore(
             unlockedHabitatIds = decodeStringSet(this[Keys.unlockedHabitatIds]).ifEmpty { setOf("forest_001") },
             onboardingCompleted = onboardingCompleted,
             lastDailyBonusClaimedAtMillis = lastDailyBonus,
+            facilities = decodeCounts(this[Keys.facilities]),
+            traces = decodeCounts(this[Keys.traces]),
+            expedition = decodeExpedition(this[Keys.expedition]),
+            goalIndex = this[Keys.goalIndex] ?: 0,
+            lightsCollected = this[Keys.lightsCollected] ?: 0L,
         )
     }
 
@@ -98,6 +109,11 @@ class GameStateDataStore(
             .toSet()
 
     private object Keys {
+        val facilities = stringPreferencesKey("facilities")
+        val traces = stringPreferencesKey("traces")
+        val expedition = stringPreferencesKey("expedition")
+        val goalIndex = intPreferencesKey("goal_index")
+        val lightsCollected = longPreferencesKey("lights_collected")
         val carePoint = doublePreferencesKey("care_point")
         val sanctuaryLevel = intPreferencesKey("sanctuary_level")
         val lastSavedAt = longPreferencesKey("last_saved_at")
@@ -107,4 +123,20 @@ class GameStateDataStore(
         val onboardingCompleted = booleanPreferencesKey("onboarding_completed")
         val lastDailyBonusClaimedAt = longPreferencesKey("last_daily_bonus_claimed_at")
     }
+}
+
+/** `id:수` 를 `|` 로 이은 형식. 읽을 수 없는 항목은 건너뛴다. */
+internal fun encodeCounts(counts: Map<String, Int>): String =
+    counts.entries.joinToString(LIST_SEPARATOR) { "${it.key}:${it.value}" }
+
+internal fun decodeCounts(value: String?): Map<String, Int> =
+    value.orEmpty().split(LIST_SEPARATOR).mapNotNull { entry ->
+        val count = entry.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
+        entry.substringBefore(':').takeIf { it.isNotBlank() && count > 0 }?.let { it to count }
+    }.toMap()
+
+internal fun decodeExpedition(value: String?): Expedition? {
+    val parts = value.orEmpty().split(':')
+    val endsAt = parts.getOrNull(2)?.toLongOrNull() ?: return null
+    return Expedition(parts[0], parts[1] == "true", endsAt)
 }

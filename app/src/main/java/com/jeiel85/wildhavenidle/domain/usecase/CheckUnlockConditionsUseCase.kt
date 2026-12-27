@@ -14,7 +14,7 @@ class CheckUnlockConditionsUseCase {
 
         return definitions.filter { def ->
             def.id !in protectedIds && when (val condition = def.unlockCondition) {
-                is UnlockCondition.InitialAnimal -> false
+                is UnlockCondition.InitialAnimal, UnlockCondition.TracesFound -> false
                 is UnlockCondition.CarePointReached -> gameState.carePoint >= condition.amount
                 is UnlockCondition.RecoveryStageReached -> {
                     gameState.protectedAnimals.any {

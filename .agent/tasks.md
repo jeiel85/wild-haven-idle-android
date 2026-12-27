@@ -33,8 +33,8 @@
 
 ## Later
 
-- [ ] Add habitat expansion
-- [ ] Add self-made art assets
+- [x] Add habitat expansion
+- [x] Add self-made art assets
 - [ ] Add localization resources for Korean and English
 - [ ] Add optional reward ads only after MVP validation
 - [ ] Add cloud sync only after separate approval

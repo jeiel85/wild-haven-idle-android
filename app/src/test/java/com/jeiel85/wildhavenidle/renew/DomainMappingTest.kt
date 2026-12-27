@@ -146,15 +146,4 @@ class DomainMappingTest {
         assertEquals("보호 포인트 300p 보유 시 보호구역에 합류", subject(state, "fox_001").unlockHint)
         assertEquals("", subject(state, "rabbit_001").unlockHint)
     }
-
-    @Test
-    fun onlyTheSanctuaryUpgradeIsPurchasable() {
-        val restorations = DomainMapping.buildRestorations(GameState.initial(T0).copy(sanctuaryLevel = 3))
-
-        val purchasable = restorations.filter { DomainMapping.isRestorationEnabled(it.id) }
-
-        assertEquals(listOf(DomainMapping.SANCTUARY_MAIN_ID), purchasable.map { it.id })
-        assertEquals(BalanceCalculator.calculateSanctuaryUpgradeCost(3), purchasable.single().baseCost)
-        assertEquals(3, purchasable.single().currentLevel)
-    }
 }

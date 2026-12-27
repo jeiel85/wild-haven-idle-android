@@ -15,9 +15,9 @@
 | App launcher icons | `app/src/main/res/drawable-nodpi/ic_launcher_art.webp`, `app/src/main/res/values/ic_launcher_art.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`, `app/src/main/res/mipmap-*/ic_launcher*.png` | Derived from `art/icon-1024.png` (§2 App icon) | Owned | Yes | Yes | 적응형 아이콘 전경 432×432 WebP와 바탕색 `#2A6738`. 밀도별 PNG도 같은 그림에서 다시 만든 것 |
 | App icon web copies | `docs/assets/wild-haven-icon-source.png` (1024×1024), `docs/favicon.png` (1254×1254) | Derived from `art/icon-1024.png` (§2 App icon) | Owned | Yes | Yes | GitHub Pages, README, og:image에 쓰는 같은 그림. 크기만 맞춤 |
 | Previous app icon (store listing copies) | `store-graphics/icon-512.png`, `store-graphics/play-console-current/icon-512.png` | Self-generated geometric raster asset with local PIL script. 원본은 git 태그 `v0.6.4`의 `docs/assets/wild-haven-icon-source.png` | Owned | Yes | Yes | v0.6.4까지의 방패 + 큰 잎 심볼. `store-graphics/`의 기능 그래픽에도 들어 있음. Play 등록정보 그래픽을 바꿀 때 함께 교체 |
-| Animal silhouettes (LOCKED state) | (procedural Compose Canvas in `WildlifeIllustration.kt` `AnimalSilhouette`) | Self-coded | Owned | Yes | No | 도감 LOCKED 상태에서 그레이 통일감을 위해 절차적 Canvas 유지. 카드 일러스트(`AnimalIllustration`)는 5종 모두 §2의 AI 생성 PNG 사용 |
+| Animal silhouettes (not yet met) | (동물 그림에 색을 입혀 그림자로 표시, `renew/Panels.kt`) | Self-coded | Owned | Yes | No | 따로 둔 그림 파일 없음 |
 | Font | TBD | TBD | TBD | TBD | TBD | Must verify before release |
-| Sound effects | TBD | TBD | TBD | TBD | TBD | MVP can ship without sound |
+| Sound effects and music | `app/src/main/res/raw/wh_*.ogg` (효과음 12개, 배경 음악 1개) | 직접 만든 파이썬 합성 스크립트로 생성(샘플·외부 음원 없음) | Owned | Yes | No | 2026-12-27 추가 |
 
 ---
 
@@ -54,6 +54,18 @@
 - 긴 프롬프트는 `docs/assets/prompts/<asset_name>.txt`로 별도 저장하고, 표에는
   파일의 SHA-256 앞 6자리를 기록 (`a3f8c1…`처럼).
 - 프롬프트에는 IP/윤리 정책의 네거티브 슬롯이 포함돼 있어야 한다 (`ART_DIRECTION.md` §8.4).
+
+---
+
+### 2.3 2026-12-27 전면 개편 그림
+
+위 표의 `wh_animal_*_001.png`와 `wh_habitat_forest_001.png`는 이 개편에서 앱에서 뺐다(원본은 `docs/assets/source/`에 남음). 새 그림은 모두 같은 방법으로 만들었다.
+
+| Asset | File (in-app) | Prompt | Service | Generated At | Modified | License Class |
+|---|---|---|---|---|---|---|
+| 동물 17종과 쉬는 자세 5종 | `drawable-nodpi/wh_animal_*.webp` | `docs/assets/prompts/wh_v2_animals_{a,b,c,d}.txt` | OpenAI Codex CLI 이미지 생성 도구(`gpt-6.1-sol`로 호출, 이미지 모델 버전은 기록되지 않음) | 2026-12-27 | 단색 바탕을 지우고 한 마리씩 잘라 WebP로 저장 | Project-owned (OpenAI Codex image generation) |
+| 풍경 7장 | `drawable-nodpi/wh_{forest,wetland,mountain}_*.webp` | `wh_v2_scene_*.txt`, `wh_v2_wetland_*.txt`, `wh_v2_mountain_*.txt` | 위와 같음 | 2026-12-27 | 크기 조정, WebP 저장 | 위와 같음 |
+| 아이콘 16종 | `drawable-nodpi/wh_icon_*.webp` | `wh_v2_icons.txt` | 위와 같음 | 2026-12-27 | 단색 바탕을 지우고 잘라 WebP로 저장 | 위와 같음 |
 
 ---
 
