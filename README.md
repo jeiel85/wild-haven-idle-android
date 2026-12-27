@@ -31,7 +31,7 @@ Wild Haven Idle is a local-first Android idle simulation about restoring a wildl
 | Application ID | `com.jeiel85.wildhavenidle` |
 | 현재 버전 | `0.7.0` |
 | 저장 방식 | 로컬 우선 |
-| 권한/SDK 정책 | 네트워크, 로그인, 광고, 결제, 분석 SDK 없음 |
+| 권한/SDK 정책 | 로그인·분석 SDK 없음. 고를 수 있는 보상형 광고와 광고 제거 구매 ([수익화](docs/MONETIZATION.md)) |
 | CI | GitHub Actions |
 | 릴리즈 산출물 | APK, AAB |
 | Pages source | `main` 브랜치 `/docs` |
@@ -76,7 +76,8 @@ Wild Haven Idle is a local-first Android idle simulation about restoring a wildl
 | 로컬 저장 | 포함 | 완료 |
 | 설정 화면 + 데이터 초기화 | 포함 | 완료 |
 | 로그인/클라우드/서버 | 제외 | 제외 |
-| 광고/결제/분석 SDK | 제외 | 제외 |
+| 고를 수 있는 보상형 광고 · 광고 제거 구매 | 제외 | 추가 (시험용 광고 ID) |
+| 분석 SDK | 제외 | 제외 |
 | 푸시 알림 | 제외 | 제외 |
 
 ## 핵심 시스템
@@ -227,13 +228,11 @@ ANDROID_RELEASE_KEY_PASSWORD
 
 Wild Haven Idle은 야생동물 보호구역 복원 게임입니다. 동물을 소유물처럼 다루거나 접속하지 않았다는 이유로 피해를 주는 구조를 만들지 않습니다.
 
-MVP에서는 다음을 추가하지 않습니다.
+다음을 추가하지 않습니다.
 
-- 네트워크 권한
 - 로그인 또는 계정
 - 클라우드 동기화
-- 광고 SDK
-- 결제 SDK
+- 띠 광고, 강제 전면 광고, 동물 구조를 조건으로 거는 결제
 - 분석 SDK
 - 푸시 알림
 - 실제 기부 또는 현실 단체 연계 암시
