@@ -260,4 +260,4 @@ class ScreenGalleryTest {
     }
 }
 
-private const val PHONE = "ko-w411dp-h914dp-normal-long-notround-any-420dpi-keyshidden-nonav"
+private const val PHONE = "ko-w411dp-h732dp-normal-notlong-notround-any-420dpi-keyshidden-nonav"
