@@ -39,7 +39,8 @@ private class MemoryStore(state: GameState) : GameStateStore {
 /** 실제 저장소 규칙 위에서 화면을 열어 그린다. 그림은 app/build/outputs/roborazzi 에 남는다. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = PHONE, sdk = [36])
+// CI의 자바 17에서 돌 수 있는 가장 높은 SDK.
+@Config(qualifiers = PHONE, sdk = [35])
 class ScreenGalleryTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 

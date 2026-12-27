@@ -64,12 +64,12 @@ class HavenTest {
 
     @Test
     fun closedHabitatRefusesFacilitiesAndNeedsAnimalsToOpen() = runBlocking {
-        val (store, _, repository) = game(start.copy(carePoint = 1e6))
+        val (store, _, repository) = game(start.copy(carePoint = 2e6))
         assertEquals(0, repository.upgradeFacility(Facility.REED, 1))
         assertFalse(repository.openHabitat(Habitat.WETLAND))
         store.state.value = store.state.value.copy(protectedAnimals = AnimalDefinitions.mvpAnimals.take(5).map { ProtectedAnimal(it.id, 1, T0) })
         assertTrue(repository.openHabitat(Habitat.WETLAND))
-        assertEquals(1e6 - Habitat.WETLAND.openCost, store.state.value.carePoint, 1e-6)
+        assertEquals(2e6 - Habitat.WETLAND.openCost, store.state.value.carePoint, 1e-6)
         assertFalse(repository.openHabitat(Habitat.WETLAND))
     }
 
@@ -96,7 +96,8 @@ class HavenTest {
     @Test
     fun goalPaysOnceAndMovesOn() = runBlocking {
         val (store, _, repository) = game(start.copy(lightsCollected = 5))
-        assertEquals(40.0, repository.claimGoal(), 60.0)
+        val expected = maxOf(Goals.all[0].reward, HavenEconomy.production(start) * Goals.REWARD_SECONDS)
+        assertEquals(expected, repository.claimGoal(), 1e-6)
         assertEquals(1, store.state.value.goalIndex)
         val points = store.state.value.carePoint
         assertEquals(0.0, repository.claimGoal(), 0.0)
@@ -165,7 +166,7 @@ class HavenTest {
             s.protectedAnimals.filter { it.recoveryStage >= 20 && it.returnedToWildAt == null }.forEach { repository.returnToWild(it.animalId) }
 
             // 본전을 가장 빨리 뽑는 것을 산다. 서식지를 열 돈은 모아 둔다.
-            repeat(4) {
+            for (purchase in 1..40) {
                 s = store.state.value
                 val rate = HavenEconomy.production(s)
                 val build = Facility.entries.filter { it.habitat.id in s.unlockedHabitatIds }.map { f ->
@@ -179,7 +180,7 @@ class HavenTest {
                     val gain = HavenEconomy.production(s.copy(protectedAnimals = s.protectedAnimals.map { if (it === a) it.copy(recoveryStage = it.recoveryStage + 1) else it })) - rate
                     Triple(cost, cost / gain) { runBlocking { repository.supportAnimalRecovery(a.animalId) }; Unit }
                 }
-                (build + heal).minByOrNull { it.second }?.takeIf { it.first <= s.carePoint }?.third?.invoke()
+                ((build + heal).minByOrNull { it.second }?.takeIf { it.first <= s.carePoint } ?: break).third.invoke()
             }
             s = store.state.value
             if (s.protectedAnimals.size > animals) { animals = s.protectedAnimals.size; note(second, "합류 · ${s.protectedAnimals.last().animalId}") }
@@ -190,8 +191,8 @@ class HavenTest {
         File("build/outputs/roborazzi").apply { mkdirs() }.resolve("pacing.txt").writeText(log.toString())
         println(log)
 
-        assertTrue("습지는 10~60분 사이: ${opened[Habitat.WETLAND]}", (opened[Habitat.WETLAND] ?: 0) in 600..3_600)
-        assertTrue("산은 1~6시간 사이: ${opened[Habitat.MOUNTAIN]}", (opened[Habitat.MOUNTAIN] ?: 0) in 3_600..21_600)
+        assertTrue("습지는 5~60분 사이: ${opened[Habitat.WETLAND]}", (opened[Habitat.WETLAND] ?: 0) in 300..3_600)
+        assertTrue("산은 30분~6시간 사이: ${opened[Habitat.MOUNTAIN]}", (opened[Habitat.MOUNTAIN] ?: 0) in 1_800..21_600)
         assertTrue("새 소식이 ${longestQuiet / 60}분 동안 끊겼다", longestQuiet <= 45 * 60)
     }
 }

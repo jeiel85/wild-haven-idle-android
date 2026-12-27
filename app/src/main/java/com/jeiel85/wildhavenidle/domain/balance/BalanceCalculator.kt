@@ -3,11 +3,13 @@ package com.jeiel85.wildhavenidle.domain.balance
 import com.jeiel85.wildhavenidle.data.model.AnimalDefinition
 import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import com.jeiel85.wildhavenidle.data.model.Rarity
-import com.jeiel85.wildhavenidle.data.model.UnlockCondition
+import com.jeiel85.wildhavenidle.domain.haven.Trails
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
 object BalanceCalculator {
+    /** 회복 단계마다 다음 지원 값이 오르는 비율. */
+    private const val RECOVERY_GROWTH = 1.42
     private const val MAX_OFFLINE_MILLIS = 8 * 60 * 60 * 1000L
 
     fun calculateSanctuaryProduction(level: Int): Double {
@@ -68,7 +70,7 @@ object BalanceCalculator {
     ): Long {
         require(baseCost >= 0.0) { "Base cost cannot be negative." }
         require(currentRecoveryStage >= 1) { "Recovery stage must be at least 1." }
-        return (baseCost * currentRecoveryStage.toDouble().pow(1.45)).roundToLong()
+        return (baseCost * RECOVERY_GROWTH.pow(currentRecoveryStage - 1)).roundToLong()
     }
 
     fun calculateSanctuaryUpgradeCost(currentLevel: Int): Long {
@@ -78,7 +80,7 @@ object BalanceCalculator {
 
     fun getRecoveryBaseCost(definition: AnimalDefinition): Double {
         // 흔적으로 만나는 동물은 만나는 때가 저마다 달라, 그때의 생산에 맞춘 값을 쓴다.
-        if (definition.unlockCondition is UnlockCondition.TracesFound) return definition.baseSupportBonus * 60.0
+        Trails.of(definition.id)?.let { return it.recoveryCost }
         return when (definition.rarity) {
             Rarity.COMMON -> when (definition.id) {
                 "rabbit_001" -> 50.0
