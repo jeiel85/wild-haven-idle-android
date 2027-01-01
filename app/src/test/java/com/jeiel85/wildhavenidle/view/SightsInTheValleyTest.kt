@@ -6,14 +6,19 @@ import com.jeiel85.wildhavenidle.world.Act
 import com.jeiel85.wildhavenidle.world.AllSpecies
 import com.jeiel85.wildhavenidle.world.Gl
 import com.jeiel85.wildhavenidle.world.Outlook
+import com.jeiel85.wildhavenidle.world.Reel
 import com.jeiel85.wildhavenidle.world.Resident
 import com.jeiel85.wildhavenidle.world.Source
 import com.jeiel85.wildhavenidle.world.Valley
+import com.jeiel85.wildhavenidle.world.wrapAngle
 import java.io.File
 import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 도감의 순간 51개를 골짜기에서 정말 볼 수 있는지, 그리지 않는 골짜기를 흘려보내며 잰다. */
@@ -53,6 +58,19 @@ class SightsInTheValleyTest {
         println("순간을 담기까지: 가운데 ${times.sorted()[times.size / 2].toInt()}초, 가장 오래 ${times.max().toInt()}초")
         // 부엉이의 낮잠은 낮에만 있다. 밤에 앉아 있으면 해가 뜰 때까지 기다려야 한다.
         assertEquals("골짜기에서 볼 수 없는 순간", emptyList<String>(), missing.filterNot { it.startsWith("owl_001.sleep(21시") })
+    }
+
+    /** 처음 켠 사람이 만나는 장면이다. 골짜기는 켤 때마다 다르게 시작하므로 여러 번 본다. */
+    @Test
+    fun theFirstRabbitAlwaysFacesYou() {
+        for (seed in 1..12) {
+            val valley = Valley(mute, source, 6f, Random(seed)); valley.resize(800, 1280)
+            valley.sync(Outlook(FloatArray(12), booleanArrayOf(true, false, false), listOf(Resident("rabbit_001", 0f, false, 0, false))), true); valley.play(Reel.INTRO)
+            repeat((9.4f / STEP).toInt()) { valley.update(STEP, false) }
+            val rabbit = valley.herd.all.single { it.species.id == "rabbit_001" }; val eye = valley.scene.eye.at
+            val off = wrapAngle(atan2(eye.x - rabbit.at.x, eye.z - rabbit.at.z) - rabbit.yaw)
+            assertTrue("씨앗 $seed: 카메라에서 ${off}만큼 돌아앉았다", abs(off) < 1f); assertEquals("씨앗 $seed", Act.LIE, rabbit.act)
+        }
     }
 
     private companion object { const val STEP = 1 / 20f; const val LIMIT = 240f }
