@@ -44,7 +44,7 @@ def nodes():
 def wait(pattern, seconds=60):
     """[pattern]이 읽힐 때까지 기다린다. [seconds]가 지났고 화면을 세 번 이상 제대로 읽었는데도 없으면 실패다.
     uiautomator는 창 목록을 1초만 기다리는데, 그림을 CPU로 그리는 에뮬레이터에서는 그보다 늦게 와서 열에 아홉은 빈손이다(끝까지 통과한 실행에서 잰 값).
-    그래서 못 읽은 것은 실패로 세지 않고, 다섯 분 동안 한 번도 못 읽을 때만 멈춘다."""
+    그래서 못 읽은 것은 실패로 세지 않고, 다섯 분이 지나도록 세 번을 못 채우면 그때 멈춘다."""
     begin = time.time(); seen = []; good = 0
     while time.time() - begin < (seconds if good >= 3 else max(seconds, 300)):
         got = nodes(); good += bool(got); seen = got or seen; hit = [n for n in got if re.search(pattern, n[0])]
@@ -126,6 +126,14 @@ def animals(text): return {e.split(":")[0]: e.split(":")[1:] for e in text.split
 def place(path, data):
     """0.8.0이 만들어 둔 파일의 내용만 바꾼다. 임자와 권한은 그대로 남는다."""
     (OUT / "push.bin").write_bytes(data); adb("push", str(OUT / "push.bin"), "/data/local/tmp/push.bin"); adb("shell", f"cat /data/local/tmp/push.bin > {path} && rm /data/local/tmp/push.bin"); (OUT / "push.bin").unlink()
+def at_home():
+    """골짜기가 다시 불러오지 않고 그대로 있는지. 창이 바뀌는 동안에는 시스템 창이 먼저 읽히기도 해서 몇 번 본다."""
+    for _ in range(4):
+        got = words(); print("읽은 글:", got[:14], flush=True)
+        if [w for w in got if "물이 돌아오는 골짜기" in w or "골짜기가 살아났어요" in w]: return False
+        if [w for w in got if re.search("^돌봄$|만에 돌아왔어요", w)]: return True
+        time.sleep(2)
+    return False
 def wide(): i = shot("turning"); return i.width > i.height
 def lie_down():
     """정말 눕혀졌는지 본다. 화소를 줄여 둔 에뮬레이터는 돌리라는 말을 듣지 않기도 해서, 그때는 화면을 넓적하게 바꾼다."""
@@ -186,8 +194,8 @@ try:
     need(len(c["fox_001"]) > 2 and c["fox_001"][2].isdigit(), "여우가 야생으로 돌아갔다"); need(int(c["deer_001"][0]) > 7, "돌본 꽃사슴의 단계가 올랐다"); need(last["valley_seen"], "둘러보기는 한 번만")
     adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "ko-KR"); start(); wait("^돌봄$|만에 돌아왔어요", 240); time.sleep(3); shot("13-korean")
     need(not [w for w in words() if "골짜기가 살아났어요" in w or "물이 돌아오는 골짜기" in w], "다시 켜면 바로 골짜기다")
-    adb("shell", "settings", "put", "system", "font_scale", "2.0"); time.sleep(8); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "글꼴을 키워도 골짜기를 다시 불러오지 않는다"); shot("14-korean-200"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
-    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(10); lie_down(); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "눕혀도 골짜기를 다시 불러오지 않는다"); shot("15-landscape"); adb("shell", "settings", "put", "system", "user_rotation", "0")
+    adb("shell", "settings", "put", "system", "font_scale", "2.0"); time.sleep(8); need(at_home(), "글꼴을 키워도 골짜기를 다시 불러오지 않는다"); shot("14-korean-200"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(10); lie_down(); need(at_home(), "눕혀도 골짜기를 다시 불러오지 않는다"); shot("15-landscape"); adb("shell", "settings", "put", "system", "user_rotation", "0")
     print("\n".join(l for l in adb("shell", "dumpsys", "gfxinfo", PKG).splitlines() if re.search("Total frames|Janky frames:|percentile", l)), flush=True); logs(); print("덮어 깐 릴리스 빌드가 기록을 이어받아 끝까지 됐다", flush=True)
 finally:
     adb("uninstall", PKG, check=False)
