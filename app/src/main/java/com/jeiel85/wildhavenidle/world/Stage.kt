@@ -34,7 +34,7 @@ class Eye {
 
 /** 그릴 동물 한 마리. */
 class Cast(val beast: Beast, val pose: Pose) {
-    val at = Vec(); var radius = 0.5f; var wet = 0f; var glow = 0f; val tint = Vec(1f, 1f, 1f); var visible = true
+    val at = Vec(); var radius = 0.5f; var wet = 0f; var glow = 0f; /** 눈을 감은 정도. */ var lid = 0f; val tint = Vec(1f, 1f, 1f); var visible = true
 }
 
 /** 한 장면에 필요한 모든 것. */
@@ -152,7 +152,7 @@ class Stage(private val gl: Gl, private val source: Source) {
             if (layers > 1 && !inView(s.eye.both, c.at, c.radius * 1.6f)) continue
             // 멀수록 털을 덜 겹친다.
             val n = if (layers <= 1) 1 else (layers * clamp(1.5f - d * max(0.35f, s.eye.fov) * 0.05f / max(0.25f, c.radius), 0.28f, 1f)).toInt().coerceAtLeast(3)
-            p.v4v("uBone", c.pose.skin, c.pose.count * 3); p.f("uShells", n.toFloat()); p.f("uFur", if (c.beast.fur > 0) c.beast.fur * c.pose.skinScale else 0f); p.f("uWet", c.wet); p.f("uGlow", c.glow); p.v3("uTint", c.tint); p.i("uCoat", COATS[c.beast.name] ?: 0)
+            p.v4v("uBone", c.pose.skin, c.pose.count * 3); p.f("uShells", n.toFloat()); p.f("uFur", if (c.beast.fur > 0) c.beast.fur * c.pose.skinScale else 0f); p.f("uWet", c.wet); p.f("uGlow", c.glow); p.v3("uTint", c.tint); val e = c.beast.eye; p.v4("uEyeAt", e[0], e[1], e[2], e[3]); val k = c.beast.lid; p.v4("uLid", k[0], k[1], k[2], c.lid); p.i("uCoat", COATS[c.beast.name] ?: 0)
             val m = mesh(c.beast); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(m.count, 0, n)
         }
         gl.bindVertexArray(0)

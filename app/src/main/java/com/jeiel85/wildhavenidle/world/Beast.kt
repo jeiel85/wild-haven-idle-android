@@ -41,6 +41,19 @@ class Beast(val name: String, data: ByteBuffer) {
     }
 
     fun bone(name: String): Int = bones.indexOf(name)
+    /** 눈알의 한가운데(오른쪽 눈은 x를 뒤집은 자리)와 반지름, 그리고 눈꺼풀이 될 눈가의 빛깔. */
+    val eye = FloatArray(4); val lid = FloatArray(3)
+
+    init {
+        val b = bone("eyeL"); if (b >= 0) {
+            val h = head[b]; var r = 0f; val skin = FloatArray(4)
+            for (pass in 0..1) for (i in 0 until vertexCount) {
+                val o = i * STRIDE; val x = abs(vertices.getFloat(o)) - abs(h.x); val y = vertices.getFloat(o + 4) - h.y; val z = vertices.getFloat(o + 8) - h.z; val d = sqrt(x * x + y * y + z * z); val glossy = (vertices.get(o + 19).toInt() and 255) > 229
+                if (pass == 0) { if (glossy && vertices.get(o + 20).toInt() == b) r = max(r, d) } else if (!glossy && d > r * 1.5f && d < r * 3.2f) { for (k in 0..2) skin[k] += (vertices.get(o + 16 + k).toInt() and 255) / 255f; skin[3] += 1f }
+            }
+            eye[0] = abs(h.x); eye[1] = h.y; eye[2] = h.z; eye[3] = r; for (k in 0..2) lid[k] = skin[k] / max(1f, skin[3])
+        }
+    }
     /** 어깨나 엉덩이에서 발바닥까지. 걸음 폭과 몸짓의 자가 된다. */
     val legLength: Float = bone("hl1").let { if (it >= 0) head[it].y else 0.1f }
 
@@ -54,8 +67,6 @@ class Pose(val beast: Beast) {
     val local = FloatArray(n * 4)
     val world = FloatArray(n * 4)
     val at = Array(n) { Vec() }
-    /** 눈을 감을 때처럼 한 뼈만 줄인다. */
-    val squash = FloatArray(n) { 1f }
     /** 이 뼈와 그 아래를 함께 키우는 배수. 새끼의 큰 머리와 접었다 펴는 날개에 쓴다. */
     val grow = FloatArray(n) { 1f }
     /** 이 뼈의 살만 부풀린다. 숨쉬기에 쓴다. */
@@ -71,7 +82,7 @@ class Pose(val beast: Beast) {
     private val v = Vec()
     val count get() = n
 
-    fun reset() { for (i in 0 until n) { Quat.identity(local, i * 4); held[i] = false; squash[i] = 1f; puff[i] = 1f; reach[i] = 1f } }
+    fun reset() { for (i in 0 until n) { Quat.identity(local, i * 4); held[i] = false; puff[i] = 1f; reach[i] = 1f } }
 
     fun turn(bone: Int, pitch: Float, yaw: Float = 0f, roll: Float = 0f) { if (bone >= 0) Quat.euler(local, bone * 4, pitch, yaw, roll) }
 
@@ -93,11 +104,11 @@ class Pose(val beast: Beast) {
     fun bake(scale: Float) {
         skinScale = scale
         for (i in 0 until n) {
-            val q = i * 4; val x = world[q]; val y = world[q + 1]; val z = world[q + 2]; val w = world[q + 3]; val s = scale * size[i] * puff[i]; val sy = s * squash[i]
+            val q = i * 4; val x = world[q]; val y = world[q + 1]; val z = world[q + 2]; val w = world[q + 3]; val s = scale * size[i] * puff[i]
             val m = i * 12
-            skin[m] = (1 - 2 * (y * y + z * z)) * s; skin[m + 1] = 2 * (x * y - z * w) * sy; skin[m + 2] = 2 * (x * z + y * w) * s
-            skin[m + 4] = 2 * (x * y + z * w) * s; skin[m + 5] = (1 - 2 * (x * x + z * z)) * sy; skin[m + 6] = 2 * (y * z - x * w) * s
-            skin[m + 8] = 2 * (x * z - y * w) * s; skin[m + 9] = 2 * (y * z + x * w) * sy; skin[m + 10] = (1 - 2 * (x * x + y * y)) * s
+            skin[m] = (1 - 2 * (y * y + z * z)) * s; skin[m + 1] = 2 * (x * y - z * w) * s; skin[m + 2] = 2 * (x * z + y * w) * s
+            skin[m + 4] = 2 * (x * y + z * w) * s; skin[m + 5] = (1 - 2 * (x * x + z * z)) * s; skin[m + 6] = 2 * (y * z - x * w) * s
+            skin[m + 8] = 2 * (x * z - y * w) * s; skin[m + 9] = 2 * (y * z + x * w) * s; skin[m + 10] = (1 - 2 * (x * x + y * y)) * s
             val h = beast.head[i]
             skin[m + 3] = at[i].x - (skin[m] * h.x + skin[m + 1] * h.y + skin[m + 2] * h.z)
             skin[m + 7] = at[i].y - (skin[m + 4] * h.x + skin[m + 5] * h.y + skin[m + 6] * h.z)

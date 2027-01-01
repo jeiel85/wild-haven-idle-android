@@ -106,6 +106,8 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
     private fun decide(c: Creature, night: Boolean) {
         val s = c.species; val r = rng.nextFloat(); val tired = 1 - c.vigor; val sleepy = (night != s.nocturnal); val p = Vec(); val hx = c.baseX; val hz = c.baseZ; val range = s.range * (if (c.atHome) mix(0.35f, 1f, c.vigor) else 1.5f)
         if (c.vigor < 0.12f) { if (r < 0.75f) c.begin(if (sleepy || r < 0.4f) Act.SLEEP else Act.LIE, 8f + rng.nextFloat() * 10) else c.begin(Act.STAND, 2f + rng.nextFloat() * 3); return }
+        // 물을 건너던 참이면 눕거나 풀을 뜯기 전에 뭍으로 나간다. 물새는 물에서 지낸다.
+        if (s.gait != Gait.BIRD && depth(c.at.x, c.at.z) > 0f && (if (c.wish == null) !s.swims else c.wish in ASHORE)) route(c) { x, z -> depth(x, z) < -0.05f }?.let { c.follow(it, false, c.wish ?: Act.STAND); c.wish = null; return }
         // 지켜보는 쪽이 기다리는 일이 있으면 그 일을 먼저 한다.
         c.wish?.let { w ->
             c.wish = null
@@ -167,6 +169,8 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
     }
 
     companion object {
+        /** 마른 땅에서 하는 일. */
+        private val ASHORE = setOf(Act.LIE, Act.SLEEP, Act.SIT, Act.GRAZE, Act.DIG, Act.REAR)
         /** 길을 찾을 때 땅을 나누는 간격. */
         private const val CELL = 0.4f
         private const val SNUG = 0.3f

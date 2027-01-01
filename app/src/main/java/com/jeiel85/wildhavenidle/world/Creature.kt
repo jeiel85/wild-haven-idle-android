@@ -61,7 +61,7 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     private val legs: List<Step> = if (bird) listOf(Step(Leg(beast, "hl", false), 0f), Step(Leg(beast, "hr", false), 0.5f))
         else if (species.gait == Gait.BOUND) listOf(Step(Leg(beast, "hl", false), 0f), Step(Leg(beast, "hr", false), 0.04f), Step(Leg(beast, "fl", true), 0.46f), Step(Leg(beast, "fr", true), 0.54f))
         else listOf(Step(Leg(beast, "hl", false), 0f), Step(Leg(beast, "fl", true), 0.25f), Step(Leg(beast, "hr", false), 0.5f), Step(Leg(beast, "fr", true), 0.75f))
-    private val legLength = beast.legLength * scale
+    private val legLength = beast.legLength * scale; private val small = species.gait == Gait.BOUND
     private val rootRest = beast.head[root]
     private val bodyLength = if (bird) 0.2f else (beast.head[bone("fl1")].z - beast.head[bone("hl1")].z)
     private val noseRest = Vec().set(beast.head[if (jaw >= 0) jaw else head]).let { j -> Vec(j.x, j.y, j.z + (j.z - beast.head[neck2].z) * (if (bird) 1.1f else 0.9f)) }
@@ -141,8 +141,9 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
         when (act) {
             Act.GRAZE, Act.DRINK, Act.DIG -> { val k = if (act == Act.GRAZE) clamp(0.97f + 0.05f * sin(life * 5.5f)) else if (act == Act.DIG) 0.90f + 0.10f * sin(life * 7f) else 0.98f; bd = reachAngle * k; f = reachBow }
             Act.SIT -> if (!bird) { h = 0.66f; f = 0.02f; fl = 1f }
-            Act.LIE -> { h = if (bird) 0.72f else 0.74f; f = 0.74f; fl = 1f; tk = 1f }
-            Act.SLEEP -> { h = if (bird) 0.72f else 0.78f; f = 0.80f; fl = 1f; tk = 1f; bd = if (bird) 0f else reachAngle * 0.62f; sh = 1f; cu = 1f }
+            // 뛰는 작은 동물은 다리가 짧고 허벅지가 커서, 더 낮추면 엉덩이가 발목 밑으로 내려가 몸이 뒤집힌다. 웅크린 채 쉰다.
+            Act.LIE -> { h = if (bird) 0.72f else if (small) 0.50f else 0.74f; f = if (small) 0.58f else 0.74f; fl = 1f; tk = 1f }
+            Act.SLEEP -> { h = if (bird) 0.72f else if (small) 0.50f else 0.78f; f = if (small) 0.62f else 0.80f; fl = 1f; tk = 1f; bd = if (bird) 0f else reachAngle * (if (small) 0.25f else 0.62f); sh = 1f; cu = if (small) 0f else 1f }
             Act.REAR -> { h = 0.34f; f = -1.25f; fl = 0.9f }
             else -> {}
         }
@@ -183,9 +184,9 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
         if (species.mesh == "heron" && flying > 0.01f) { addPitch(neck1, -1.0f * flying); addPitch(neck2, 1.55f * flying); addPitch(head, -0.6f * flying) } // 왜가리는 목을 접고 난다.
         if (jaw >= 0) { val chew = if (act == Act.GRAZE) max(0f, sin(life * 9f)) * 0.13f else if (act == Act.DRINK) max(0f, sin(life * 12f)) * 0.10f else 0f; p.turn(jaw, chew) }
         // 귀와 눈과 꼬리
-        earNext -= dt; if (earNext < 0) { ear = 1f; earSide = if (rng.nextBoolean()) 1 else -1; earNext = 1.2f + rng.nextFloat() * 4.5f }; ear = max(0f, ear - dt * 3.6f); val tw = sin(ear * PI.toFloat() * 2) * 0.35f * ear; val back = running * 0.55f + (1 - lively) * 0.45f + shut * 0.3f
+        earNext -= dt; if (earNext < 0) { ear = 1f; earSide = if (rng.nextBoolean()) 1 else -1; earNext = 1.2f + rng.nextFloat() * 4.5f }; ear = max(0f, ear - dt * 3.6f); val tw = sin(ear * PI.toFloat() * 2) * 0.35f * ear; val back = running * 0.55f + (1 - lively) * 0.45f + shut * 0.3f + (if (species.mesh == "rabbit") tuck * 1.2f else 0f) // 쉬는 멧토끼는 귀를 등에 붙인다.
         if (earL >= 0) { p.turn(earL, -back, if (earSide > 0) tw else 0f, back * -0.25f); p.turn(earR, -back, if (earSide < 0) tw else 0f, back * 0.25f) }
-        blink -= dt; if (blink < 0) blink = 1.6f + rng.nextFloat() * 4f; val lid = max(shut, smooth(0.16f, 0.08f, blink)); p.squash[eyeL] = mix(1f, 0.06f, lid); p.squash[eyeR] = p.squash[eyeL]
+        blink -= dt; if (blink < 0) blink = 1.6f + rng.nextFloat() * 4f; val lid = max(shut, smooth(0.16f, 0.08f, blink)); cast.lid = max(lid, (1 - lively) * 0.35f)
         tailYaw = ease(tailYaw, -turning * 0.35f, 4f, dt)
         for ((i, t) in tails.withIndex()) { val w = sin(life * mix(1.3f, 5f, running) - i * 0.75f) * (0.05f + 0.07f * moving) * lively * (1 + i * 0.35f); val up = if (bird) 0f else (-running * 0.22f + hind * 0.34f * (if (i == 0) 1f else 0.25f)) + lean * (if (i == 0) 0.85f else 0f); p.turn(t, up + (if (swim > 0.1f) sin(life * 7 - i) * 0.12f * swim else 0f) - flex * 0.6f, tailYaw + w - curl * 0.62f) }
         wingsPose(time)

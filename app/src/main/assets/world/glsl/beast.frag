@@ -1,8 +1,13 @@
-uniform sampler2D tNoise; uniform float uShells; uniform float uWet; uniform float uGlow; uniform vec3 uTint; uniform int uCoat;
+uniform sampler2D tNoise; uniform float uShells; uniform float uWet; uniform float uGlow; uniform vec3 uTint; uniform int uCoat; uniform vec4 uEyeAt; uniform vec4 uLid;
 in vec3 vNormal; in vec3 vRest; flat in vec3 vRestN; in vec4 vColor; in float vLayer; in float vFur;
 void main(){
   vec3 n=normalize(vNormal); vec3 v=normalize(uEye-vWorld); vec3 base=vColor.rgb*vColor.rgb; float mat=vColor.a;
-  if(mat>.9){ // 눈: 짙은 눈동자와 하늘이 비친 점
+  bool lid=false; float crease=0.;
+  if(mat>.9&&uLid.w>.02){ // 눈꺼풀: 위에서 내려오고 아래에서 조금 올라와 눈알을 덮는다
+    vec3 e=(vec3(abs(vRest.x),vRest.yz)-uEyeAt.xyz)/max(uEyeAt.w,1e-4); float bow=.30*e.z*e.z; float top=mix(1.1,-.38,uLid.w)+bow; float low=mix(-1.3,-.38,uLid.w)+bow;
+    lid=dot(e,e)<2.4&&(e.y>top||e.y<low); crease=lid?1.-smoothstep(.0,.16,min(abs(e.y-top),abs(e.y-low))):0.; if(lid) base=uLid.rgb*uLid.rgb*mix(1.,.16,crease);
+  }
+  if(mat>.9&&!lid){ // 눈: 짙은 눈동자와 하늘이 비친 점
     vec3 r=reflect(-v,n); float rim=pow(1.-max(dot(n,v),0.),3.);
     vec3 c=base*(uSky*.9+uSunColor*max(dot(n,uSun.xyz),0.)*.6)+uSky*rim*.35;
     c+=vec3(1.)*smoothstep(.90,.96,dot(r,normalize(vec3(-.35,.85,.45))))*(.55+.45*length(uSky))*1.3; finish(c,vWorld); return;

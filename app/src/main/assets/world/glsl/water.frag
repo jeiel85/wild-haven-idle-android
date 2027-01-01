@@ -1,5 +1,7 @@
 in vec4 vFlow; in vec4 vClip; in float vHigh; uniform sampler2D tMirror; uniform float uLevel; uniform float uHasMirror; uniform vec4 uRing[8];
 float h(vec2 q){ return texture(tNoise,q).g; }
+// 흐름을 따라 번진 결. 자리에서 가까운 점만 보므로 흐름이 굽어도 줄이 꺾이지 않는다.
+float trail(vec2 p,vec2 d){ float a=h((p-d*2.)*.75)+h((p-d)*.75)+h(p*.75)+h((p+d)*.75)+h((p+d*2.)*.75); return clamp((a*.2-.5)*1.9+.5,0.,1.); }
 void main(){
   vec3 v=uEye-vWorld; float dist=length(v); v/=dist; vec3 L=uSun.xyz;
   if(vFlow.w>0.){ // 폭포
@@ -21,7 +23,7 @@ void main(){
   vec3 body=mix(vec3(.13,.22,.15),vec3(.018,.085,.088),1.-exp(-dd*2.2)); body=mix(body,body*vec3(.8,1.15,1.25),uGrow[4]); body*=uSunColor*.34*mix(.5,1.,s)+uSky*.9;
   vec3 c=mix(body,refl,clamp(fres,0.,.94)); float glint=pow(max(dot(reflect(-L,n),v),0.),240.); c+=uSunColor*glint*s*2.2; c+=uSunColor*pow(max(dot(reflect(-L,normalize(vec3(-g.x*.6,1.,-g.y*.6))),v),0.),28.)*s*.10;
   // 여울과 물가의 거품
-  vec2 fs=normalize(f+vec2(1e-4)),ft=vec2(-fs.y,fs.x); float al=dot(q,fs),ac=dot(q,ft); float st_=texture(tNoise,vec2(ac*.62,al*.16-uTime*sp*.16)).g*.6+texture(tNoise,vec2(ac*1.3+.4,al*.30-uTime*sp*.30)).g*.4; float fn=mix(texture(tNoise,a*.55).g*(1.-k)+texture(tNoise,b*.55).g*k,st_,smoothstep(.25,.6,sp)); float shore=smoothstep(.085,.0,dd+(fn-.5)*.06)*.6; float rapid=smoothstep(.62,.95,fn+(sp-.85)*.5)*smoothstep(.6,1.15,sp); float base=vHigh*exp(-dot(q-vec2(-31.7,-16.3),q-vec2(-31.7,-16.3))*.35)*(.5+fn);
+  vec2 fs=normalize(f+vec2(1e-4)); float calm=texture(tNoise,a*.55).g*(1.-k)+texture(tNoise,b*.55).g*k,st_=calm; if(sp>.25){ vec2 d=fs*.10; float s0=trail(a,d),s1=trail(b,d); st_=mix(s0,s1,k); } float fn=mix(calm,st_,smoothstep(.25,.6,sp)); float shore=smoothstep(.085,.0,dd+(fn-.5)*.06)*.6; float rapid=smoothstep(.62,.95,fn+(sp-.85)*.5)*smoothstep(.6,1.15,sp); float base=vHigh*exp(-dot(q-vec2(-31.7,-16.3),q-vec2(-31.7,-16.3))*.35)*(.5+fn);
   float foam=clamp(shore+rapid*.8+base+ring*.25,0.,1.); c=mix(c,vec3(.86,.92,.93)*(uSunColor*.30*s+uSky),foam*.82);
   finish(c,vWorld); float alpha=mix(.30,.95,1.-exp(-dd*3.4)); alpha=max(alpha,max(foam*.9,fres)); oColor.a=alpha*smoothstep(-.05,.03,depth);
 }
