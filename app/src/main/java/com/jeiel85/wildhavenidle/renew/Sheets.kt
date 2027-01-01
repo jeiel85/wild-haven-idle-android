@@ -64,6 +64,7 @@ import com.jeiel85.wildhavenidle.domain.haven.Recovery
 import com.jeiel85.wildhavenidle.domain.haven.Sight
 import com.jeiel85.wildhavenidle.domain.haven.Trails
 import com.jeiel85.wildhavenidle.view.World
+import com.jeiel85.wildhavenidle.shop.LocalStore
 import com.jeiel85.wildhavenidle.world.Act
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -144,6 +145,8 @@ internal fun Photo(files: File, sight: Sight, modifier: Modifier, key: Any? = nu
 
 /** 지나간 순간을 기록할 수 있는 시간(밀리초). */
 private const val LINGER = 2_500L
+/** 남은 탐사 시간이 이보다 길 때만 광고로 줄이기를 권한다. */
+private const val WORTH_AN_AD = 90_000L
 
 @Composable
 internal fun Beside(vm: HavenViewModel, world: World, state: GameState, id: String, now: Long, files: File) {
@@ -300,7 +303,8 @@ internal fun TrailSheet(vm: HavenViewModel, state: GameState, now: Long, onClose
                     else -> {
                         val all = Trails.seconds(trail, out.careful) * 1000f
                         Txt(t("찾고 있어요 · ${t.span(out.endsAt - now)}", "Searching · ${t.span(out.endsAt - now)}")); Flow(1f - (out.endsAt - now) / all)
-                        ExtraButton(t("남은 시간 절반으로", "Halve the time left"), "halve_${trail.animalId}") { vm.shortenExpedition(trail.animalId) }
+                        // 광고보다 먼저 끝날 탐사에는 광고를 권하지 않는다.
+                        if (LocalStore.current?.extras?.free == true || out.endsAt - now > WORTH_AN_AD) ExtraButton(t("남은 시간 절반으로", "Halve the time left"), "halve_${trail.animalId}") { vm.shortenExpedition(trail.animalId, now) }
                     }
                 }
             }

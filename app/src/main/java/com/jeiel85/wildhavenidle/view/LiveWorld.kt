@@ -57,6 +57,8 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     // 아래는 그리는 스레드에서만 만진다.
     private var gl: DeviceGl? = null; private var valley: Valley? = null; private val pace = Pace(kept.getInt(KEY, Pace.START))
     private var width = 0; private var height = 0; private var before = 0L; private var hour = -1f; private var dead = false
+    /** 지금 도는 연출과 지켜보는 동물. 그림판을 잃고 골짜기를 새로 지으면 이것부터 되돌린다. 그러지 않으면 화면은 끝나지 않는 연출을 기다린다. */
+    private var reel: Pair<Reel, String>? = null; private var watched: String? = null
 
     private val source = Source { name ->
         app.assets.open("world/$name").use { s -> val a = s.readBytes(); Gl.bytes(a.size).put(a).also { it.flip() } as ByteBuffer }
@@ -68,11 +70,11 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     override fun release(vx: Float, vy: Float) = order { it.lens.release(vx, vy) }
     override fun tap(x: Float, y: Float) = order { it.tap(x, y) }
     override fun pinch(factor: Float) = order { it.lens.pinch(factor) }
-    override fun watch(id: String?) = order { it.watch(id) }
+    override fun watch(id: String?) = order { watched = id; it.watch(id) }
     override fun invite(id: String, act: Act) = order { it.invite(id, act) }
     override fun glide(x: Float) = order { it.lens.glide(x) }
     override fun gust() = order { it.gust(it.lens.x, 0f, 1.5f) }
-    override fun play(reel: Reel, id: String) = order { it.play(reel, id) }
+    override fun play(reel: Reel, id: String) = order { this.reel = reel to id; it.play(reel, id) }
     override fun skip() = order { it.skip() }
 
     override fun resume() { visible = true; view?.onResume(); Choreographer.getInstance().run { removeFrameCallback(this@LiveWorld); postFrameCallback(this@LiveWorld) } }
@@ -100,6 +102,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) = safely {
         before = 0L; val g = DeviceGl(); gl = g
         val v = Valley(g, source, if (hour < 0) hourNow() else hour); valley = v; outlook?.let { v.sync(it, true) }; width = 0
+        watched?.let(v::watch); reel?.let { (r, id) -> v.play(r, id) }
     }
     override fun onSurfaceChanged(unused: GL10?, w: Int, h: Int) = safely { width = w; height = h; fit() }
 
@@ -117,7 +120,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
         val looking = pace.looking; val t = System.nanoTime(); v.stage.render(v.scene, 0, width, height)
         val moved = if (looking) { gl!!.finish(); pace.took((System.nanoTime() - t) / 1e6f) } else pace.passed(dt * 1000, interval() / 1e6f)
         if (moved) { fit(); kept.edit { putInt(KEY, pace.tier) }; Log.i(TAG, "detail ${pace.tier}${if (pace.crawling) ", slow" else ""}") }
-        while (true) told += v.happenings.removeFirstOrNull() ?: break
+        while (true) { val h = v.happenings.removeFirstOrNull() ?: break; if (h is Happening.Ended) reel = null; told += h }
         newest = v.glance(); if (posted.compareAndSet(false, true)) main.post(::hand)
     }
 

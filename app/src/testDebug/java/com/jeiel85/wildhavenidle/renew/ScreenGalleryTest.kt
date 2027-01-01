@@ -338,6 +338,18 @@ class ScreenGalleryTest {
         tap("close"); tap("settings"); shot("42_settings_store"); rule.onNodeWithTag("reset").performScrollTo(); run(800); tap("reset"); rule.onNodeWithTag("reset_ask").performScrollTo(); run(800); shot("43_reset_ask"); tap("reset_no"); assertEquals(900L, store.gameState.value.lightsCollected)
     }
 
+    /** 광고보다 먼저 끝날 탐사에는 광고를 권하지 않는다. 광고를 지운 사람의 덤은 그대로 쓸 수 있다. */
+    @Test
+    fun noAdForAnExpeditionNearlyBack() {
+        val soon = late.copy(protectedAnimals = animals(8), expeditions = listOf(Expedition("mandarin_001", true, T0 + 60_000)))
+        show(soon, Store(FakeShop(Offer.Open("₩3,900")), FakeExtras())); tap("way_trails"); assertTrue(!has("halve_mandarin_001"))
+    }
+    @Test
+    fun ownerMayHalveAnyExpedition() {
+        val soon = late.copy(protectedAnimals = animals(8), expeditions = listOf(Expedition("mandarin_001", true, T0 + 60_000)))
+        show(soon, Store(FakeShop(Offer.Owned), FakeExtras(free = true))); tap("way_trails"); assertTrue(has("halve_mandarin_001"))
+    }
+
     @Test
     fun ownerSettings() {
         show(late, Store(FakeShop(Offer.Owned), FakeExtras(free = true)), back = "night")

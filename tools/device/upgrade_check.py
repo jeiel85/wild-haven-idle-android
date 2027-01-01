@@ -130,6 +130,9 @@ def need(ok, text):
 
 if f"package:{PKG}" in adb("shell", "pm", "list", "packages", PKG).split(): raise SystemExit("앱이 이미 깔려 있어 멈춘다")
 adb("root"); time.sleep(4); adb("wait-for-device"); adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+# 에뮬레이터는 그림을 CPU로 그려 제 해상도에서는 한 장에 1초쯤 걸리고, 그러면 uiautomator가 기다리는 1초 안에 창 목록이 차지 않아 빈손으로 돌아온다.
+# 화면의 dp 크기(411 x 914)는 그대로 두고 화소만 줄인다.
+adb("shell", "wm", "size", "720x1600"); adb("shell", "wm", "density", "280"); time.sleep(3)
 for _ in range(40):  # 홈 화면이 자리 잡을 때까지
     if "auncher" in front(): break
     time.sleep(3)

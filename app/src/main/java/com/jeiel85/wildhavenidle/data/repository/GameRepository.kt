@@ -51,6 +51,15 @@ class GameRepository(
      */
     private fun nextSavedAt(current: GameState, now: Long): Long = maxOf(current.lastSavedAt, now)
 
+    /**
+     * 앞선 시계로 남긴 때를 지금으로 당긴다. 그대로 두면 시계를 바로잡은 뒤 그때가 올 때까지 동물은 계속 쉬고 탐사는 돌아오지 않는다.
+     * 시계가 맞는 기기에서는 쉼의 시작도 돌아간 날도 지금보다 늦지 않으므로 아무것도 바뀌지 않는다.
+     */
+    private fun notAhead(state: GameState, now: Long): GameState = state.copy(
+        protectedAnimals = state.protectedAnimals.map { a -> a.copy(restFrom = minOf(a.restFrom, now), returnedToWildAt = a.returnedToWildAt?.let { minOf(it, now) }) },
+        expeditions = state.expeditions.map { e -> Trails.of(e.animalId)?.let { e.copy(endsAt = minOf(e.endsAt, now + Trails.seconds(it, e.careful) * 1000L)) } ?: e },
+    )
+
     suspend fun applyOfflineRewardIfNeeded(): Double = settleOfflineReward().reward
 
     /**
@@ -67,7 +76,7 @@ class GameRepository(
             maxOfflineMillis = BalanceCalculator.offlineLimitMillis(current.sanctuaryLevel),
         )
 
-        var updated = current.copy(lastSavedAt = nextSavedAt(current, now))
+        var updated = notAhead(current, now).copy(lastSavedAt = nextSavedAt(current, now))
         if (offlineReward > 0.0) {
             updated = updated.copy(carePoint = current.carePoint + offlineReward)
         }
@@ -299,10 +308,10 @@ class GameRepository(
         true
     }
 
-    /** 남은 탐사 시간을 절반으로 줄인다. */
-    suspend fun shortenExpedition(animalId: String): Boolean = mutate { current, now ->
+    /** 남은 탐사 시간을 절반으로 줄인다. 광고를 보는 동안에도 탐사는 흐르므로, 줄이는 몫은 단추를 누른 때([askedAt])를 기준으로 셈한다. */
+    suspend fun shortenExpedition(animalId: String, askedAt: Long = Long.MAX_VALUE): Boolean = mutate { current, now ->
         val out = current.expeditions.find { it.animalId == animalId && now < it.endsAt } ?: return@mutate false
-        val sooner = out.copy(endsAt = now + (out.endsAt - now) / 2)
+        val sooner = out.copy(endsAt = out.endsAt - (out.endsAt - minOf(askedAt, now)) / 2)
         localDataStore.save(current.copy(expeditions = current.expeditions.map { if (it === out) sooner else it }, lastSavedAt = nextSavedAt(current, now)))
         true
     }

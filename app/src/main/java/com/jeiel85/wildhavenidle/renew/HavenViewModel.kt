@@ -205,7 +205,7 @@ class HavenViewModel(
 
     fun explore(animalId: String, careful: Boolean) = act("startExpedition") { repository.startExpedition(animalId, careful) }
 
-    fun shortenExpedition(animalId: String) = act("shortenExpedition") { repository.shortenExpedition(animalId) }
+    fun shortenExpedition(animalId: String, askedAt: Long) = act("shortenExpedition") { repository.shortenExpedition(animalId, askedAt) }
 
     /** 자리를 비운 동안 쌓인 만큼을 한 번 더 받고 그 안내를 닫는다. */
     fun doubleAway() = act("doubleAway") {

@@ -52,13 +52,13 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.runWhileVisible() }
         }
         val settings = getSharedPreferences("settings", MODE_PRIVATE)
-        world = if (LiveWorld.fits(this)) LiveWorld(applicationContext, settings) { Log.w("Haven", "still picture from now on"); world = StillWorld() } else StillWorld()
+        world = if (LiveWorld.fits(this)) LiveWorld(applicationContext, settings) { Log.w("Haven", "still picture from now on"); world.pause(); world = StillWorld() } else StillWorld()
         setContent {
             CompositionLocalProvider(LocalAudio provides audio, LocalStore provides store) { HavenApp(viewModel, world) }
         }
     }
 
-    override fun onStart() { super.onStart(); audio.setForeground(true); world.resume(); extras.resume() }
+    override fun onStart() { super.onStart(); audio.setForeground(true); world.resume(); extras.resume(); shop.ask() }
     override fun onStop() { audio.setForeground(false); world.pause(); super.onStop() }
     override fun onDestroy() { audio.release(); extras.close(); shop.close(); super.onDestroy() }
 }

@@ -60,6 +60,8 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
     private val main = Handler(Looper.getMainLooper())
     private var details: ProductDetails? = null
     private var connecting = false
+    /** How many times Play has told of a purchase: an answer to a question put before that is out of date. */
+    private var heard = 0
     private val client = BillingClient.newBuilder(context.applicationContext)
         .setListener { result, purchases -> main.post { bought(result, purchases.orEmpty()) } }
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
@@ -95,10 +97,12 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
 
     override fun ask() {
         if (!client.isReady) { connect(); return }
+        val before = heard
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(ProductType.INAPP).build()) { result, purchases ->
             main.post {
                 if (result.responseCode != BillingResponseCode.OK) { silent(Why.NoAnswer); return@post }
-                if (!holds(purchases)) { remember(false); price() }
+                if (before != heard) { ask(); return@post }
+                if (!holds(purchases)) { remember(false); if (offer == Offer.Owned || offer == Offer.Waiting) set(Offer.Asking); price() }
             }
         }
     }
@@ -120,6 +124,7 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
             main.post {
                 val d = found.productDetailsList.firstOrNull { it.productId == NO_ADS }; val cost = d?.oneTimePurchaseOfferDetailsList?.firstOrNull()?.formattedPrice
                 details = d
+                if (offer == Offer.Owned || offer == Offer.Waiting) return@post
                 when {
                     result.responseCode != BillingResponseCode.OK -> set(Offer.Closed(if (result.responseCode == BillingResponseCode.BILLING_UNAVAILABLE) Why.NoPlay else Why.NoAnswer))
                     d == null || cost == null -> set(Offer.Closed(Why.NotOnSale))
@@ -138,7 +143,7 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
 
     /** Play tells of a purchase (made here just now, or one that was waited for and has arrived). */
     private fun bought(result: BillingResult, purchases: List<Purchase>) {
-        tell?.invoke("shop bought ${result.responseCode} ${purchases.size}")
+        heard++; tell?.invoke("shop bought ${result.responseCode} ${purchases.size}")
         when (result.responseCode) {
             BillingResponseCode.OK -> holds(purchases)
             BillingResponseCode.ITEM_ALREADY_OWNED -> ask()

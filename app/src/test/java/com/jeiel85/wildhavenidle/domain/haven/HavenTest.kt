@@ -242,6 +242,41 @@ class HavenTest {
         assertEquals(60.0, store.state.value.carePoint, 1e-6)
     }
 
+    /** 광고를 보는 30초 동안에도 탐사는 흐른다. 줄어드는 몫은 단추를 누른 때의 절반 그대로다. */
+    @Test
+    fun adTimeDoesNotEatTheHalving() = runBlocking {
+        val (store, clock, repository) = game(start.copy(unlockedHabitatIds = Habitat.entries.map { it.id }.toSet(), expeditions = listOf(Expedition("crane_001", false, T0 + 200_000))))
+        clock.now += 30_000
+        assertTrue(repository.shortenExpedition("crane_001", T0)); assertEquals(T0 + 100_000, store.state.value.expeditions.single().endsAt)
+        // 줄인 끝이 이미 지났으면 바로 돌아와 있다.
+        clock.now = T0 + 90_000; assertTrue(repository.shortenExpedition("crane_001", T0)); assertTrue(store.state.value.expeditions.single().endsAt <= clock.now)
+    }
+
+    /** 시계를 하루 앞당겨 쓴 뒤 바로잡아도 동물은 다시 쉬어 회복하고 탐사는 돌아온다. */
+    @Test
+    fun clockSetBackDoesNotFreezeTheHaven() = runBlocking {
+        val day = 86_400_000L
+        val ahead = start.copy(
+            unlockedHabitatIds = Habitat.entries.map { it.id }.toSet(), lastSavedAt = T0 + day,
+            protectedAnimals = listOf(ProtectedAnimal("fox_001", 2, T0 + day, restFrom = T0 + day), ProtectedAnimal("rabbit_001", Recovery.FULL, T0 + day, returnedToWildAt = T0 + day)),
+            expeditions = listOf(Expedition("crane_001", false, T0 + day)),
+        )
+        val (store, clock, repository) = game(ahead)
+        assertEquals(0.0, repository.settleOfflineReward().reward, 0.0)
+        val (fox, rabbit) = store.state.value.protectedAnimals
+        assertEquals(T0, fox.restFrom); assertEquals(T0, rabbit.returnedToWildAt); assertEquals(T0 + day, store.state.value.lastSavedAt)
+        assertEquals(T0 + Trails.of("crane_001")!!.seconds * 1000L, store.state.value.expeditions.single().endsAt)
+        clock.now += Recovery.rest("fox_001", 2); assertEquals(1, Recovery.ready(fox, clock.now))
+    }
+
+    /** 시계가 맞는 기기에서는 들어올 때마다 정산해도 쉼과 탐사가 그대로다. */
+    @Test
+    fun settlingLeavesHonestTimesAlone() = runBlocking {
+        val s = start.copy(unlockedHabitatIds = Habitat.entries.map { it.id }.toSet(), lastSavedAt = T0, protectedAnimals = listOf(ProtectedAnimal("fox_001", 2, T0 - 9_000, restFrom = T0 - 5_000)), expeditions = listOf(Expedition("crane_001", true, T0 + 400_000)))
+        val (store, _, repository) = game(s); repository.settleOfflineReward()
+        assertEquals(s.protectedAnimals, store.state.value.protectedAnimals); assertEquals(s.expeditions, store.state.value.expeditions)
+    }
+
     @Test
     fun eachHabitatSendsItsOwnExpedition() = runBlocking {
         val (store, clock, repository) = game(start.copy(unlockedHabitatIds = Habitat.entries.map { it.id }.toSet()))
