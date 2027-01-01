@@ -1,291 +1,77 @@
-# TECH_SPEC.md
+# 기술 설계 (1.0.0)
 
-# Wild Haven Idle Android 기술 설계서
+1.0.0 앞의 설계는 이 파일의 git 이력에 있다.
 
-## 1. 기술 스택
+## 1. 스택
 
-| 영역 | 선택 |
-|---|---|
-| 언어 | Kotlin |
-| UI | Jetpack Compose |
-| 아키텍처 | MVVM 또는 MVI-lite |
-| 비동기 | Kotlin Coroutines / Flow |
-| 저장소 | DataStore |
-| DI | 초기에는 수동 DI, 필요 시 Hilt 검토 |
-| 빌드 | Gradle Kotlin DSL |
-| 테스트 | JUnit, Kotlin test |
-| CI | GitHub Actions |
-| 최소 SDK | 26 이상 권장 |
+Kotlin 2.2 · Jetpack Compose(foundation) · OpenGL ES 3.0(직접 쓴 그리기) · Coroutines/Flow · DataStore Preferences · 수동 DI · Gradle Kotlin DSL · minSdk 26 / targetSdk 36 · JUnit, Robolectric
 
----
+외부 게임 엔진이나 3D 라이브러리는 쓰지 않는다. 광고와 결제 라이브러리는 [MONETIZATION.md](MONETIZATION.md).
 
-## 2. Android Application ID
+## 2. 구조와 책임
 
-```text
-com.jeiel85.wildhavenidle
-```
-
----
-
-## 3. MVP 권한 정책
-
-MVP에서는 다음 권한을 추가하지 않는다.
-
-```text
-android.permission.INTERNET
-android.permission.POST_NOTIFICATIONS
-광고 SDK 관련 권한
-분석 SDK 관련 권한
-위치 권한
-계정 권한
-```
-
-네트워크, 광고, 로그인, 클라우드 저장을 추가하려면 별도 문서와 사용자 승인이 필요하다.
-
-2026-12-27 사용자 승인으로 보상형 광고와 결제를 추가했다. 들어온 권한과 이유는 `MONETIZATION.md`에 있다.
-
----
-
-## 4. 패키지 구조
+MVVM. 규칙은 안드로이드를 모르고, 그리는 쪽은 규칙을 모른다.
 
 ```text
 app/src/main/java/com/jeiel85/wildhavenidle/
-├── MainActivity.kt
-├── core/
-│   ├── time/
-│   │   └── TimeProvider.kt
-│   ├── format/
-│   │   └── NumberFormatter.kt
-│   └── design/
-│       └── Theme.kt
-├── data/
-│   ├── local/
-│   │   ├── GameStateDataStore.kt
-│   │   └── GameStateSerializer.kt
-│   ├── model/
-│   │   ├── GameState.kt
-│   │   ├── AnimalDefinition.kt
-│   │   └── ProtectedAnimal.kt
-│   └── repository/
-│       └── GameRepository.kt
-├── domain/
-│   ├── balance/
-│   │   └── BalanceCalculator.kt
-│   ├── definitions/
-│   │   └── AnimalDefinitions.kt
-│   └── haven/
-│       └── Haven.kt        서식지·시설·탐사·목표·생산 규칙
-└── renew/              화면 전부 (HavenApp, SceneView, Panels, Kit, HavenArt, HavenAudio, HavenViewModel)
+├── domain/        규칙. 생산·시설·탐사·쉼·소식·기록·목표. 안드로이드 의존 없음
+├── data/          저장 모델, DataStore, GameRepository(모든 변경은 여기서 한 줄로 차례대로)
+├── world/         골짜기. 땅·식물·물·빛·동물의 몸짓·카메라·연출과 셰이더. 안드로이드 의존 없음(Gl 인터페이스만)
+├── view/          골짜기를 안드로이드 화면에 올리는 곳. DeviceGl(GLES30), Pace(기기 빠르기 재기), LiveWorld / StillWorld
+├── renew/         Compose 화면, ViewModel, 소리
+└── shop/          광고 제거 구매와 보상형 광고
+tools/
+├── desk/          같은 world 코드를 PC의 OpenGL로 돌려 그림과 영상으로 남긴다
+├── world/         땅·식물·동물 모형을 굽는 파이썬, 진행을 재는 봇
+├── audio/         소리를 합성하는 파이썬
+└── device/        배포본 위에 새 빌드를 덮어 깔아 보는 점검
 ```
 
----
+흐름: `GameRepository` → `HavenViewModel`(상태, 연출 차례 `Moment`, 짧은 알림 `Beat`) → `HavenApp` → `Outlooks.of(state)` → `World.sync(Outlook)`. 골짜기에서 일어난 일은 `Happening`(씨앗을 쓸었다, 동물을 눌렀다, 연출이 어디까지 갔다)으로 돌아온다.
 
-## 5. 데이터 모델
+## 3. 골짜기 그리기
 
-### GameState
+- 에셋은 `assets/world/`에 있다: `land.bin`(높이·물·길), `flora.bin`(식물 모형과 심은 자리), `*.beast`(동물 모형과 뼈대), 잎·노이즈 결. 모두 `tools/world`가 만든다.
+- 한 장의 순서: 그림자 → 물에 비친 모습 → 장면(HDR) → 물 → 빛 번짐 → 색과 노출. 식물은 거리마다 잎 수를 줄인다.
+- 동물은 뼈대를 실시간으로 움직인다. 발은 땅에 붙고, 고개는 볼거리를 따라간다. 걸음·뛰기·물 마시기·풀 뜯기·앉기·눕기·자기·헤엄·날기를 섞는다.
+- **느린 기기**: `Pace`가 처음 몇 장을 `glFinish`로 재서 다섯 단계 가운데 하나로 정하고(`settings/valley_detail`에 남김), 뜨거워져 느려지면 한 단계 물러난다. 그래픽 칩이 없을 만큼 느리면 1초에 세 장만 그려 단추가 밀리지 않게 한다. 손을 25초 대지 않으면 초당 30장, 판이 덮고 있으면 15장.
+- **그릴 수 없는 기기**(ES 3.0이 아니거나 오류·메모리 부족): `StillWorld`가 그림 한 장 위에서 같은 놀이를 이어 준다. 그리던 중에 막혀도 연출과 진행이 끊기지 않는다.
 
-```kotlin
-data class GameState(
-    val carePoint: Double = 0.0,
-    val sanctuaryLevel: Int = 1,
-    val lastSavedAt: Long = System.currentTimeMillis(),
-    val protectedAnimals: List<ProtectedAnimal> = emptyList(),
-    val discoveredAnimalIds: Set<String> = emptySet(),
-    val unlockedHabitatIds: Set<String> = setOf("forest_001")
-)
-```
+## 4. 시각과 정산
 
-### AnimalDefinition
+- 화면이 보일 때마다 자리 비운 동안을 정산하고, 보이는 동안에만 1초 틱이 돈다.
+- 정산은 마지막 저장 시각부터 지금까지, 8~12시간까지. 시계를 되돌려 같은 구간을 다시 받을 수 없다.
+- 쉬는 시간과 소식, 탐사는 시각으로만 셈하므로 앱이 꺼져 있어도 흐른다. 알림은 보내지 않는다.
 
-```kotlin
-data class AnimalDefinition(
-    val id: String,
-    val nameKo: String,
-    val nameEn: String,
-    val species: String,
-    val rarity: Rarity,
-    val baseSupportBonus: Double,
-    val maxRecoveryStage: Int,
-    val habitatType: HabitatType,
-    val descriptionKo: String,
-    val descriptionEn: String,
-    val unlockCondition: UnlockCondition
-)
-```
+## 5. 저장
 
-### ProtectedAnimal
+DataStore `game_state`와 SharedPreferences `settings`·`store`. 서버와 계정이 없다. 이름과 형식, 0.8.0에서 이어받는 방법은 [MIGRATION.md](MIGRATION.md) §5.
 
-```kotlin
-data class ProtectedAnimal(
-    val animalId: String,
-    val recoveryStage: Int = 1,
-    val protectedAt: Long = System.currentTimeMillis()
-)
-```
+순간 기록의 사진은 앱 폴더(`files/sights/*.jpg`)에만 둔다. 사진첩에 넣지 않으므로 저장소 권한이 필요 없다.
 
-### UnlockCondition
+## 6. 권한
 
-```kotlin
-sealed class UnlockCondition {
-    data object InitialAnimal : UnlockCondition()
-    data class CarePointReached(val amount: Long) : UnlockCondition()
-    data class RecoveryStageReached(val animalId: String, val stage: Int) : UnlockCondition()
-    data class TotalProductionReached(val productionPerSecond: Double) : UnlockCondition()
-    data class ProtectedAnimalCountReached(val count: Int) : UnlockCondition()
-}
-```
-
-### Rarity
-
-```kotlin
-enum class Rarity {
-    COMMON,
-    UNCOMMON,
-    RARE,
-    EPIC,
-    LEGENDARY
-}
-```
-
-### HabitatType
-
-```kotlin
-enum class HabitatType {
-    FOREST,
-    WETLAND,
-    GRASSLAND,
-    MOUNTAIN,
-    COAST
-}
-```
-
----
-
-## 6. 핵심 로직
-
-### 생산량 계산
-
-```kotlin
-fun calculateSanctuaryProduction(level: Int): Double {
-    return level * 1.0
-}
-
-fun calculateAnimalSupportBonus(
-    definition: AnimalDefinition,
-    recoveryStage: Int
-): Double {
-    return definition.baseSupportBonus * recoveryStage.toDouble().pow(1.15)
-}
-
-fun calculateArchiveBonusMultiplier(protectedAnimalCount: Int): Double {
-    return 1.0 + protectedAnimalCount * 0.02
-}
-
-fun calculateTotalProductionPerSecond(
-    sanctuaryLevel: Int,
-    protectedAnimals: List<ProtectedAnimal>,
-    definitions: List<AnimalDefinition>
-): Double {
-    val sanctuaryProduction = calculateSanctuaryProduction(sanctuaryLevel)
-
-    val animalBonus = protectedAnimals.sumOf { protected ->
-        val definition = definitions.first { it.id == protected.animalId }
-        calculateAnimalSupportBonus(definition, protected.recoveryStage)
-    }
-
-    val archiveMultiplier = calculateArchiveBonusMultiplier(protectedAnimals.size)
-
-    return (sanctuaryProduction + animalBonus) * archiveMultiplier
-}
-```
-
-### 오프라인 보상 계산
-
-```kotlin
-fun calculateOfflineReward(
-    lastSavedAt: Long,
-    now: Long,
-    productionPerSecond: Double,
-    maxOfflineMillis: Long = 8 * 60 * 60 * 1000L
-): Double {
-    if (now <= lastSavedAt) return 0.0
-
-    val elapsedMillis = now - lastSavedAt
-    val rewardedMillis = elapsedMillis.coerceAtMost(maxOfflineMillis)
-    val elapsedSeconds = rewardedMillis / 1000.0
-
-    return productionPerSecond * elapsedSeconds
-}
-```
-
-정산 시점(v0.7.0): 화면이 다시 보일 때마다(`repeatOnLifecycle(STARTED)`) `GameRepository.settleOfflineReward()`로 정산한 뒤 1초 틱을 잇는다. 틱은 화면이 보이는 동안에만 돈다. 자리 비움이 1분 이상이고 보상이 1 이상일 때만 팝업을 띄운다(`OfflineSettlement.shouldAnnounce`).
-
-### 회복 지원 비용 계산
-
-```kotlin
-fun calculateRecoverySupportCost(
-    baseCost: Double,
-    currentRecoveryStage: Int
-): Long {
-    return (baseCost * currentRecoveryStage.toDouble().pow(1.45)).roundToLong()
-}
-```
-
-### 보호구역 업그레이드 비용
-
-```kotlin
-fun calculateSanctuaryUpgradeCost(currentLevel: Int): Long {
-    return (200.0 * currentLevel.toDouble().pow(1.6)).roundToLong()
-}
-```
-
----
-
-## 7. 저장 구조
-
-MVP 저장 방식:
-
-- 서버 없음
-- 로그인 없음
-- DataStore 기반 로컬 저장
-- 민감 정보 저장 없음
-- 사용자 식별자 생성 없음
-
-저장 대상:
-
-| 데이터 | 저장 여부 |
+| 권한 | 왜 |
 |---|---|
-| 보호 포인트 | 저장 |
-| 보호구역 레벨 | 저장 |
-| 마지막 저장 시각 | 저장 |
-| 보호 중 동물 목록 | 저장 |
-| 회복 단계 | 저장 |
-| 야생 복귀 시각 | 저장 (v0.7.0, 보호 동물 항목의 네 번째 선택 필드) |
-| 첫 실행 안내 완료 여부 | 저장 |
-| 발견한 동물 ID | 저장 |
-| 해금된 서식지 ID | 저장 |
-| 설정값 | 선택 저장 |
+| `INTERNET`, `ACCESS_NETWORK_STATE`, 광고 관련 | 고를 수 있는 보상형 광고 |
+| `com.android.vending.BILLING` | 광고 제거 구매 |
+| `VIBRATE`는 쓰지 않는다 | 진동은 화면의 햅틱으로 낸다 |
 
----
+1.0.0에서 더한 권한은 없다.
 
-## 8. 릴리즈 서명
+## 7. 시험
 
-릴리즈 APK/AAB는 로컬 파일이나 GitHub Actions Secrets에서 주입한 keystore로 서명한다.
+| 무엇 | 어디서 |
+|---|---|
+| 규칙, 진행 속도, 생산이 줄지 않는지 | `HavenTest`, `GameRepositoryTest` |
+| 0.8.0 저장·구매 이어받기 | `SaveInheritanceTest` |
+| 느린 기기에서 물러나기 | `PaceTest` |
+| 모든 화면을 열어 그리고, 보이는 글마다 뒤의 빛깔과 대비를 재기(작은 글씨 4.5, 큰 글씨 3.0 이상) | `ScreenGalleryTest` → CI 산출물 `screens` |
+| R8 빌드를 배포된 0.8.0 위에 덮어 깔고 써 보기 | `.github/workflows/upgrade.yml`, `tools/device/upgrade_check.py` |
+| 셰이더가 엄격한 ES 3.0 규칙에 맞는지 | `GLSL_DUMP=build/glsl bash tools/desk/desk.sh run …` 뒤에 `python tools/desk/strict.py build/glsl` |
 
-저장소에 포함하지 않는 값:
+Robolectric은 GL을 그리지 못하므로 화면 시험의 배경에는 `tools/desk`가 실제 코드로 그려 둔 그림(`app/src/test/resources/valley/`)을 깐다.
 
-```text
-ANDROID_RELEASE_KEYSTORE_PATH
-ANDROID_RELEASE_KEYSTORE_BASE64
-ANDROID_RELEASE_KEYSTORE_PASSWORD
-ANDROID_RELEASE_KEY_ALIAS
-ANDROID_RELEASE_KEY_PASSWORD
-```
+## 8. 릴리스 서명
 
-로컬 빌드 시에는 위 값을 프로세스 환경 변수로 설정한 뒤 실행한다.
-
-```bash
-./gradlew assembleRelease bundleRelease
-```
-
-GitHub Actions에서는 `ANDROID_RELEASE_KEYSTORE_BASE64`를 임시 파일로 복원한 뒤 동일한 signing config를 사용한다.
+릴리스 APK/AAB는 환경 변수로 넘긴 keystore로 서명한다: `ANDROID_RELEASE_KEYSTORE_PATH`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`. GitHub Actions는 Secrets의 `ANDROID_RELEASE_KEYSTORE_BASE64`를 임시 파일로 풀어 쓴다. 저장소에는 키도 비밀번호도 넣지 않는다.

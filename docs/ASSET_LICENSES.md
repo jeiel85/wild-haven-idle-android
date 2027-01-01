@@ -3,8 +3,25 @@
 # Wild Haven Idle 에셋 라이선스 기록
 
 모든 이미지, 아이콘, 폰트, 효과음, 배경음악, 일러스트, 스크린샷, 마케팅 리소스는
-이 문서에 출처와 사용 권한을 기록한다. 에셋 생성/도입 절차는
-`docs/ART_DIRECTION.md` §8~§10을 따른다.
+이 문서에 출처와 사용 권한을 기록한다.
+
+---
+
+## 0. 지금 앱에 든 것 (1.0.0)
+
+| 에셋 | 파일 | 만든 법 | 권리 |
+|---|---|---|---|
+| 땅, 식물, 동물 모형, 잎과 노이즈 결 | `app/src/main/assets/world/*` | `tools/world/*.py`가 수식(부호 거리 함수)으로 빚고 Blender로 면을 줄여 구움. 사진·스캔·남의 모형 없음 | 직접 제작 |
+| 셰이더 | `world/Shaders*.kt` 등 | 직접 씀 | 직접 제작 |
+| 동물 초상화, 시설 풍경, 대신 쓰는 그림 | `res/drawable-nodpi/face_*.webp`, `place_*.webp`, `valley_still.webp` | `tools/desk`가 위 에셋을 같은 그리기 코드로 찍음 | 직접 제작 |
+| 앱 아이콘, 스토어 그림 | `res/mipmap-*`, `res/drawable-nodpi/ic_launcher_*.webp`, `store-graphics/play-console-current/*`, `docs/assets/*` | 위와 같음 | 직접 제작 |
+| 골짜기 소리와 셔터 소리 | `res/raw/wh_{water,day,night,breeze,shutter}.ogg` | `tools/audio/valley_audio.py`로 합성. 녹음 없음 | 직접 제작 |
+| 효과음, 음악 | 나머지 `res/raw/wh_*.ogg` | 파이썬으로 합성(2026-12-27) | 직접 제작 |
+| 제목 글꼴 | `res/font/title.ttf` | Paperlogy ExtraBold를 KS X 1001 한글로 줄임 | SIL Open Font License 1.1 (이주임·김도균) |
+| 본문 글꼴 | `res/font/text.ttf`, `text_bold.ttf` | Pretendard Medium·Bold를 KS X 1001 한글로 줄임 | SIL Open Font License 1.1 (길형진) |
+
+두 글꼴의 이름과 라이선스는 앱의 설정 화면 아래에도 적는다. 1.0.0부터 생성형 AI로 만든 그림은 앱에 들어 있지 않다.
+아래 §1~§2는 0.8.0까지의 기록이다. 거기 적힌 `wh_*` 그림은 1.0.0에서 앱에서 뺐다.
 
 ---
 

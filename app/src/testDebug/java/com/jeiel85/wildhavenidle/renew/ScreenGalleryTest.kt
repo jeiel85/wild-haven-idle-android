@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.jeiel85.wildhavenidle.core.time.TimeProvider
 import com.jeiel85.wildhavenidle.data.local.GameStateStore
 import com.jeiel85.wildhavenidle.data.model.GameState
@@ -139,6 +140,8 @@ class ScreenGalleryTest {
     // 화면 시계와 안드로이드 메인 루퍼(뷰모델의 지연)를 함께 흘린다.
     private fun run(millis: Long) { repeat((millis / 250).toInt().coerceAtLeast(1)) { Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(250); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)) } }
     private fun tap(tag: String) { rule.onNodeWithTag(tag).performClick(); run(1_000) }
+    /** 도감을 그 동물이 보일 때까지 민다. */
+    private fun page(id: String) { repeat(8) { if (!has("page_$id")) { rule.onNodeWithTag("pages").performTouchInput { swipeUp(durationMillis = 400) }; run(1_500) } }; rule.onNodeWithTag("page_$id").performScrollTo(); run(800); tap("page_$id") }
     private fun has(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
     private fun picture(): Bitmap {
@@ -210,14 +213,14 @@ class ScreenGalleryTest {
         tap("way_care"); shot("14_care"); tap("close")
         tap("way_land"); shot("15_land"); tap("habitat_1"); tap("times_1"); shot("16_land_wet"); tap("habitat_2"); tap("times_2"); shot("17_land_hill"); tap("close")
         tap("way_trails"); shot("18_trails_all"); tap("close")
-        tap("way_book"); shot("19_book"); tap("page_rabbit_001"); shot("20_page"); tap("page_back"); tap("page_bear_001"); shot("21_page_bear")
+        tap("way_book"); shot("19_book"); tap("page_rabbit_001"); shot("20_page"); tap("page_back"); page("bear_001"); shot("21_page_bear")
     }
 
     @Test
     fun sheetsByNight() {
         show(late.copy(protectedAnimals = animals(9, 1)), back = "night")
         tap("way_care"); shot("22_care_night"); tap("close"); tap("way_land"); shot("23_land_night"); tap("close"); tap("way_trails"); shot("24_trails_night"); tap("close")
-        tap("way_book"); tap("page_goral_001"); shot("25_page_unmet")
+        tap("way_book"); page("goral_001"); shot("25_page_unmet")
     }
 
     @Test

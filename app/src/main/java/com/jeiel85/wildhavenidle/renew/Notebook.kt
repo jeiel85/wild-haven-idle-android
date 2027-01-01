@@ -57,10 +57,12 @@ private fun Cover(tag: String, content: @Composable () -> Unit) = Box(Modifier.f
 @Composable
 internal fun Notebook(state: GameState, now: Long, files: File, start: String?, onSit: (String) -> Unit, onClose: () -> Unit) {
     val t = LocalTongue.current; var open by rememberSaveable { mutableStateOf(start) }; val list = remember(state.protectedAnimals) { DomainMapping.buildWildlifeList(state) }
+    // 한 마리를 펼쳐 보고 돌아와도 보던 자리에 머문다.
+    val place = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     Cover("book") {
         val one = list.find { it.id == open }
         if (one != null) { BackHandler { open = null }; Page(state, one, now, files, onSit) { open = null }; return@Cover }
-        LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.widthIn(max = 760.dp).fillMaxSize().padding(horizontal = 16.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.widthIn(max = 760.dp).fillMaxSize().padding(horizontal = 16.dp).testTag("pages"), place, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

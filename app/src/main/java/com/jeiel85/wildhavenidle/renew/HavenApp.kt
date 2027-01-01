@@ -219,7 +219,7 @@ private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: She
         if (!film && sheet != Sheet.BOOK && sheet != Sheet.SETTINGS) Marks(world, state, now)
         Rises(rises)
         AnimatedVisibility(!film && sheet != Sheet.BOOK && sheet != Sheet.SETTINGS, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) {
-            Crown(state, state.carePoint + pending, if (now < flutter) flutter - now else 0L, now, beside != null, { sheet = Sheet.SETTINGS }, { sitWith(null) }, vm::claimDaily)
+            Crown(state, state.carePoint + pending, if (now < flutter) flutter - now else 0L, now, beside != null, side && (sheet != null || beside != null || moment != null), { sheet = Sheet.SETTINGS }, { sitWith(null) }, vm::claimDaily)
         }
         val open = if (film || moment is Moment.Away) null else sheet
         val edge = if (side) Alignment.CenterEnd else Alignment.BottomCenter; val enter = (if (side) slideInHorizontally { it } else slideInVertically { it }) + fadeIn(); val leave = (if (side) slideOutHorizontally { it } else slideOutVertically { it }) + fadeOut()
@@ -311,7 +311,7 @@ private fun Rises(list: List<Rise>) {
 
 /** 위쪽 그늘: 보호 포인트와 초당 생산. */
 @Composable
-private fun Crown(state: GameState, points: Double, flutter: Long, now: Long, watching: Boolean, onSettings: () -> Unit, onLeave: () -> Unit, onDaily: () -> Unit) {
+private fun Crown(state: GameState, points: Double, flutter: Long, now: Long, watching: Boolean, shaded: Boolean, onSettings: () -> Unit, onLeave: () -> Unit, onDaily: () -> Unit) {
     val t = LocalTongue.current; val rate = HavenEconomy.production(state)
     Box(Modifier.fillMaxWidth().canopy().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 18.dp, end = 12.dp, top = 6.dp, bottom = 40.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -323,9 +323,10 @@ private fun Crown(state: GameState, points: Double, flutter: Long, now: Long, wa
                     size = 14.sp, color = if (flutter > 0) Tint.Seed else Tint.Haze, lines = 1,
                 )
             }
-            if (!watching && DailyBonusRules.isEligible(state.lastDailyBonusClaimedAtMillis, now) && state.lightsCollected >= 5)
+            // 오른쪽에서 판이 들어와 있으면 그 아래에 깔리는 단추는 치운다.
+            if (!watching && !shaded && DailyBonusRules.isEligible(state.lastDailyBonusClaimedAtMillis, now) && state.lightsCollected >= 5)
                 LeafButton(onDaily, Modifier.padding(end = 8.dp).widthIn(max = 170.dp).testTag("daily"), Tone.SEED) { Txt(t("오늘의 활동", "Today's rounds"), size = 14.sp, color = it, voice = Voice.BOLD, align = TextAlign.Center) }
-            if (!watching) Knob(t("설정", "Settings"), onSettings, Modifier.testTag("settings"), draw = Glyph.settings)
+            if (!watching && !shaded) Knob(t("설정", "Settings"), onSettings, Modifier.testTag("settings"), draw = Glyph.settings)
         }
     }
 }
