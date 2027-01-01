@@ -1,0 +1,25 @@
+uniform sampler2D tNoise; uniform float uShells; uniform float uWet; uniform float uGlow; uniform vec3 uTint; uniform int uCoat;
+in vec3 vNormal; in vec3 vRest; flat in vec3 vRestN; in vec4 vColor; in float vLayer; in float vFur;
+void main(){
+  vec3 n=normalize(vNormal); vec3 v=normalize(uEye-vWorld); vec3 base=vColor.rgb*vColor.rgb; float mat=vColor.a;
+  if(mat>.9){ // 눈: 짙은 눈동자와 하늘이 비친 점
+    vec3 r=reflect(-v,n); float rim=pow(1.-max(dot(n,v),0.),3.);
+    vec3 c=base*(uSky*.9+uSunColor*max(dot(n,uSun.xyz),0.)*.6)+uSky*rim*.35;
+    c+=vec3(1.)*smoothstep(.90,.96,dot(r,normalize(vec3(-.35,.85,.45))))*(.55+.45*length(uSky))*1.3; finish(c,vWorld); return;
+  }
+  if(uCoat==1){ vec2 g=vec2(vRest.y*9.5,vRest.z*9.5); vec2 k=vec2(g.x+.5*floor(g.y),g.y); vec2 u=fract(k)-.5; float o=.13*sin(floor(k.x)*5.1+floor(k.y)*3.7); float w=smoothstep(.24,.17,length(vec2(u.x+o,u.y*.85-o)))*smoothstep(.70,.76,vRest.y)*smoothstep(.30,.2,vRest.z)*smoothstep(-.46,-.38,vRest.z)*smoothstep(.02,.05,abs(vRest.x)); base=mix(base,vec3(.90,.80,.64),w*.95); }
+  else if(uCoat==2){ vec2 g=abs(vRestN.x)>.5?vRest.zy:(abs(vRestN.y)>.5?vRest.xz:vRest.xy); float a=texture(tNoise,g*.95).g; float w=smoothstep(.66,.76,a)*smoothstep(.75,.62,vRest.y)*smoothstep(-.55,-.1,vRestN.y)*smoothstep(.30,.22,vRest.z); w=max(w,smoothstep(.70,.78,texture(tNoise,g*1.25).g)*smoothstep(.40,.25,vRest.y)*.7); base=mix(base,vec3(.095,.050,.028),w*.82); }
+  else if(uCoat==3&&vFur>.5){ vec3 g=vRest*vec3(260.,250.,240.)*.5; float w=sin(g.x)*sin(g.y)*sin(g.z); base=mix(vec3(.085,.05,.03),vec3(.78,.66,.48),smoothstep(.25,.95,vLayer+w*.3)); }
+  float strand=1.,tip=vLayer;
+  vec3 a=abs(vRestN); vec2 uv=a.x>a.y&&a.x>a.z?vRest.zy:(a.y>a.z?vRest.xz:vRest.xy);
+  vec4 t=texture(tNoise,uv*vec2(9.,9.)); float clump=texture(tNoise,uv*2.3).r;
+  if(uShells>1.&&vLayer>0.){ strand=t.b*.82+clump*.25; if(uCoat==3&&vFur>.5) strand=texture(tNoise,uv*4.6).b*1.02; if(vFur<.015||strand<vLayer*(.92+.2*vLayer)) discard; }
+  float root=mix(.52,1.12,vLayer); if(uShells<=1.||vFur<.02) root=.97;
+  base*=root*(.86+.28*t.g)*mix(1.,.62,uWet)*uTint;
+  float s=shadowAt(vWorld,n); float d=dot(n,uSun.xyz); float lit=clamp(d*.72+.28,0.,1.)*s;
+  float back=pow(clamp(dot(v,-uSun.xyz)*.6+.4,0.,1.),3.)*pow(1.-max(dot(n,v),0.),2.)*(.35+vLayer)*s;
+  vec3 c=base*(uSunColor*lit+sky(n))+uSunColor*back*(base+.10)*1.15;
+  c+=uSunColor*pow(max(dot(reflect(-v,n),uSun.xyz),0.),mix(14.,40.,uWet))*(.03+.28*uWet)*s;
+  c+=vec3(1.,.82,.45)*uGlow*pow(1.-max(dot(n,v),0.),2.5);
+  finish(c,vWorld);
+}

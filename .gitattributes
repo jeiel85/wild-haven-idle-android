@@ -1,0 +1,7 @@
+# 셸 스크립트와 셰이더는 어느 PC에서 받아도 LF로 둡니다.
+*.sh text eol=lf
+*.glsl text eol=lf
+*.vert text eol=lf
+*.frag text eol=lf
+*.bin binary
+*.beast binary
