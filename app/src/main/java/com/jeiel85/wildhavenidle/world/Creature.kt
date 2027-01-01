@@ -88,11 +88,16 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     private fun bendNeck(a: Float, yaw: Float = 0f, extra: Float = 0f) { if (bird) { pose.turn(neck1, a * 0.62f, yaw * 0.3f); pose.turn(neck2, a * 0.50f, yaw * 0.3f); pose.turn(head, -a * 0.05f + extra, yaw * 0.5f) } else { pose.turn(neck1, a * 0.60f, yaw * 0.34f); pose.turn(neck2, a * 0.42f, yaw * 0.30f); pose.turn(head, a * -0.40f + extra, yaw * 0.42f) } }
 
     fun begin(a: Act, seconds: Float) { act = a; clock = 0f; until = seconds }
-    fun go(x: Float, z: Float, run: Boolean, then: Act) { goal.set(x, 0f, z); hurry = run; after = then; hasGoal = true; begin(if (run) Act.RUN else Act.WALK, 40f) }
+    /** 곧장 갈 수 없을 때 차례로 지날 자리. */
+    private val way = ArrayDeque<Vec>()
+    fun go(x: Float, z: Float, run: Boolean, then: Act) { way.clear(); goal.set(x, 0f, z); hurry = run; after = then; hasGoal = true; begin(if (run) Act.RUN else Act.WALK, 40f) }
+    fun follow(route: List<Vec>, run: Boolean, then: Act) { go(route[0].x, route[0].z, run, then); way += route.drop(1) }
     fun fly(x: Float, y: Float, z: Float, then: Act, lift: Float = 0f) { from.set(at); to.set(x, y, z); flight = 0f; flightTime = max(1.1f, from.distance(to) / species.run + 0.5f); after = then; perchLift = lift; begin(Act.FLY, 60f) }
     fun put(x: Float, z: Float, lift: Float = 0f) { at.set(x, land.height(x, z) + lift, z); groundY = at.y; perchLift = lift; legs.forEach { it.set = false } }
     /** 걷던 길을 잊고 멈춘다. */
-    fun hold() { hasGoal = false; speed = 0f; wing = 0f; air = 0f; hind = 0f; fore = 0f; flat = 0f; tuck = 0f; bend = 0f; droop = 0f; shut = 0f; curl = 0f; legs.forEach { it.set = false } }
+    fun hold() { hasGoal = false; way.clear(); speed = 0f; wing = 0f; air = 0f; hind = 0f; fore = 0f; flat = 0f; tuck = 0f; bend = 0f; droop = 0f; shut = 0f; curl = 0f; legs.forEach { it.set = false } }
+    /** 보는 사람의 눈에 보이는 모습. 물에 떠 있으면 서거나 걷는 일도 헤엄이다. */
+    val seen get() = if (swim > 0.6f && (act == Act.STAND || act == Act.WALK || act == Act.RUN || act == Act.GREET)) Act.SWIM else act
     val resting get() = act == Act.LIE || act == Act.SLEEP || act == Act.SIT
 
     fun update(dt: Float, water: Float, time: Float) {
@@ -108,8 +113,9 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
         if (hasGoal && (act == Act.WALK || act == Act.RUN || act == Act.SWIM)) {
             val dx = goal.x - at.x; val dz = goal.z - at.z; val d = sqrt(dx * dx + dz * dz); val face = atan2(dx, dz); val off = wrapAngle(face - yaw)
             val top = (if (hurry) species.run else species.walk) * (if (baby) 1.12f else 1f) * mix(0.55f, 1f, vigor) * (if (swim > 0.5f) 0.7f else 1f)
-            want = top * clamp(d / (0.25f + top * 0.45f), 0.25f, 1f) * clamp(1.25f - abs(off) * 0.75f, 0.12f, 1f); turn = off
-            if (d < 0.10f + speed * 0.06f) { hasGoal = false; begin(after, 3f + rng.nextFloat() * 5f) }
+            want = top * (if (way.isEmpty()) clamp(d / (0.25f + top * 0.45f), 0.25f, 1f) else 1f) * clamp(1.25f - abs(off) * 0.75f, 0.12f, 1f); turn = off
+            if (way.isNotEmpty()) { if (d < 0.25f + speed * 0.12f) goal.set(way.removeFirst()) }
+            else if (d < 0.10f + speed * 0.06f) { hasGoal = false; begin(after, 3f + rng.nextFloat() * 5f) }
         }
         speed = ease(speed, want, if (want > speed) 2.6f else 4.5f, dt); val rate = clamp(turn * 2.6f, -1f, 1f) * (if (hurry) 3.2f else 2.0f); turning = ease(turning, rate, 6f, dt); yaw += turning * dt
         at.x = clamp(at.x + sin(yaw) * speed * dt, land.x0 + 1f, land.x1 - 1f); at.z = clamp(at.z + cos(yaw) * speed * dt, land.z0 + 1f, land.z1 - 0.5f)

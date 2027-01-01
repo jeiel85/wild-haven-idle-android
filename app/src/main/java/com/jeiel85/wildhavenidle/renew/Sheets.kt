@@ -142,11 +142,17 @@ internal fun Photo(files: File, sight: Sight, modifier: Modifier, key: Any? = nu
     picture?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) } ?: Image(androidx.compose.ui.res.painterResource(faceOf(sight.animalId)), null, modifier, contentScale = ContentScale.Crop)
 }
 
+/** 지나간 순간을 기록할 수 있는 시간(밀리초). */
+private const val LINGER = 2_500L
+
 @Composable
 internal fun Beside(vm: HavenViewModel, world: World, state: GameState, id: String, now: Long, files: File) {
     val t = LocalTongue.current; val a = state.protectedAnimals.first { it.animalId == id }; val wild = a.returnedToWildAt != null
     val act by remember(id) { derivedStateOf { world.glance?.takeIf { it.watched == id }?.act } }
-    val moment = act?.let { FieldNotes.now(state, id, it.name.lowercase()) }; var flash by remember { mutableIntStateOf(0) }
+    // 날갯짓처럼 짧은 순간도 누를 수 있게 단추는 잠시 더 머문다.
+    val present = act?.let { FieldNotes.now(state, id, it.name.lowercase()) }; var late by remember(id) { mutableStateOf<Sight?>(null) }
+    LaunchedEffect(present) { if (present != null) late = present else { kotlinx.coroutines.delay(LINGER); late = null } }
+    val moment = present ?: late?.takeIf { it.id !in state.sights }; var flash by remember { mutableIntStateOf(0) }
     val side = LocalSide.current
     val snap: @Composable (Modifier) -> Unit = { m ->
         if (moment != null) LeafButton({ world.snap(photoOf(files, moment)) { flash++ }; vm.keepSight(moment) }, m.testTag("snap"), Tone.SEED) { ink -> androidx.compose.foundation.Canvas(Modifier.size(24.dp)) { Glyph.camera(this) }; Txt(t("이 순간 기록하기", "Note this moment"), color = ink, voice = Voice.BOLD) }

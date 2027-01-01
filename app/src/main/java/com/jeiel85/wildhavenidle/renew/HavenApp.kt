@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -331,33 +333,43 @@ private fun Crown(state: GameState, points: Double, flutter: Long, now: Long, wa
     }
 }
 
-/** 아래쪽 그늘: 지금의 목표와 네 갈래 길. */
+/** 아래쪽 그늘: 지금의 목표와 네 갈래 길. 눕힌 화면에서는 골짜기를 덜 가리게 한 줄로 늘어선다. */
 @Composable
 private fun Dock(state: GameState, chores: Chores, now: Long, onGoal: () -> Unit, open: (Sheet) -> Unit) {
-    val t = LocalTongue.current
-    Shade(3, top = 32.dp, side = false) {
-        Goals.current(state)?.let { g ->
-            val met = g.isMet(state); val part = (g.progress(state) / g.target).toFloat()
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("goal"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Txt(t(g.text, g.textEn), voice = Voice.BOLD, lines = 2); Flow(part, color = if (met) Tint.Seed else Tint.Leaf) }
-                if (met) LeafButton(onGoal, Modifier.testTag("claim"), Tone.SEED) { Txt(t("받기", "Claim"), color = it, voice = Voice.BOLD) }
-                else Txt("${t.points(minOf(g.progress(state), g.target))} / ${t.points(g.target)}", size = 14.sp, color = Tint.Haze)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            val met = state.protectedAnimals; val next = met.filter { it.returnedToWildAt == null }.minByOrNull { Recovery.wait(it, now) }?.animalId ?: met.last().animalId
-            val signal = Trails.open(state).firstOrNull()?.animalId; val build = Facility.entries.filter { it.habitat.id in state.unlockedHabitatIds }.maxByOrNull { (state.facilities[it.id] ?: 0) * 1000 + it.ordinal } ?: Facility.SHRUB
-            Way(t("돌봄", "Care"), faceOf(next), chores.care + chores.news, "care", Modifier.weight(1f)) { open(Sheet.CARE) }
-            Way(t("가꾸기", "Restore"), placeOf(build), chores.land, "land", Modifier.weight(1f)) { open(Sheet.LAND) }
-            Way(t("흔적", "Tracks"), faceOf(signal ?: met.lastOrNull { it.animalId != next }?.animalId ?: next), if (signal == null) 0 else chores.trails, "trails", Modifier.weight(1f), unmet = signal != null) { open(Sheet.TRAILS) }
-            Way(t("도감", "Field guide"), faceOf(met.firstOrNull { it.animalId != next }?.animalId ?: next), 0, "book", Modifier.weight(1f)) { open(Sheet.BOOK) }
-        }
+    val flat = LocalSide.current
+    Shade(3, top = if (flat) 26.dp else 32.dp, side = false, most = if (flat) 900.dp else 620.dp) {
+        if (flat) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) { GoalLine(state, Modifier.weight(1f), onGoal); Ways(state, chores, now, Modifier.weight(1.5f), open) }
+        else { GoalLine(state, Modifier.padding(bottom = 10.dp), onGoal); Ways(state, chores, now, Modifier, open) }
     }
 }
 
 @Composable
+private fun GoalLine(state: GameState, modifier: Modifier, onGoal: () -> Unit) {
+    val t = LocalTongue.current; val g = Goals.current(state) ?: return Spacer(modifier.height(0.dp)); val met = g.isMet(state); val part = (g.progress(state) / g.target).toFloat()
+    Row(modifier.fillMaxWidth().testTag("goal"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Txt(t(g.text, g.textEn), voice = Voice.BOLD, lines = 2); Flow(part, color = if (met) Tint.Seed else Tint.Leaf) }
+        if (met) LeafButton(onGoal, Modifier.testTag("claim"), Tone.SEED) { Txt(t("받기", "Claim"), color = it, voice = Voice.BOLD) }
+        else Txt("${t.points(minOf(g.progress(state), g.target))} / ${t.points(g.target)}", size = 14.sp, color = Tint.Haze)
+    }
+}
+
+@Composable
+private fun Ways(state: GameState, chores: Chores, now: Long, modifier: Modifier, open: (Sheet) -> Unit) = Row(modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+    val t = LocalTongue.current; val met = state.protectedAnimals; val next = met.filter { it.returnedToWildAt == null }.minByOrNull { Recovery.wait(it, now) }?.animalId ?: met.last().animalId
+    val signal = Trails.open(state).firstOrNull()?.animalId; val build = Facility.entries.filter { it.habitat.id in state.unlockedHabitatIds }.maxByOrNull { (state.facilities[it.id] ?: 0) * 1000 + it.ordinal } ?: Facility.SHRUB
+    Way(t("돌봄", "Care"), faceOf(next), chores.care + chores.news, "care", Modifier.weight(1f)) { open(Sheet.CARE) }
+    Way(t("가꾸기", "Restore"), placeOf(build), chores.land, "land", Modifier.weight(1f)) { open(Sheet.LAND) }
+    Way(t("흔적", "Tracks"), faceOf(signal ?: met.lastOrNull { it.animalId != next }?.animalId ?: next), if (signal == null) 0 else chores.trails, "trails", Modifier.weight(1f), unmet = signal != null) { open(Sheet.TRAILS) }
+    Way(t("도감", "Field guide"), faceOf(met.firstOrNull { it.animalId != next }?.animalId ?: next), 0, "book", Modifier.weight(1f)) { open(Sheet.BOOK) }
+}
+
+@Composable
 private fun Way(label: String, picture: Int, count: Int, tag: String, modifier: Modifier, unmet: Boolean = false, onClick: () -> Unit) {
-    Column(modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp).testTag("way_$tag"), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
+    val touch = modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp).testTag("way_$tag")
+    if (LocalSide.current) Row(touch, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        Box { Vignette(picture, 46.dp, unmet = unmet); Badge(count) }
+        Txt(label, size = 14.sp, voice = Voice.BOLD, lines = 2)
+    } else Column(touch, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
         Box { Vignette(picture, 58.dp, unmet = unmet); Badge(count) }
         Txt(label, size = 14.sp, voice = Voice.BOLD, align = TextAlign.Center, lines = 2)
     }

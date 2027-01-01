@@ -67,6 +67,7 @@ DataStore `game_state`와 SharedPreferences `settings`·`store`. 서버와 계�
 | 0.8.0 저장·구매 이어받기 | `SaveInheritanceTest` |
 | 느린 기기에서 물러나기 | `PaceTest` |
 | 모든 화면을 열어 그리고, 보이는 글마다 뒤의 빛깔과 대비를 재기(작은 글씨 4.5, 큰 글씨 3.0 이상) | `ScreenGalleryTest` → CI 산출물 `screens` |
+| 도감의 순간 51개를 골짜기에서 실제로 볼 수 있는지(마른 골짜기와 되살아난 골짜기, 낮과 밤, 회복 중과 야생) | `SightsInTheValleyTest` |
 | R8 빌드를 배포된 0.8.0 위에 덮어 깔고 써 보기 | `.github/workflows/upgrade.yml`, `tools/device/upgrade_check.py` |
 | 셰이더가 엄격한 ES 3.0 규칙에 맞는지 | `GLSL_DUMP=build/glsl bash tools/desk/desk.sh run …` 뒤에 `python tools/desk/strict.py build/glsl` |
 

@@ -65,9 +65,9 @@ open class StillWorld(private val picture: Int = R.drawable.valley_still) : Worl
     override var glance by mutableStateOf<Glance?>(Glance(emptyList(), 0f, 9f, 0, null, 0f, null, null, 0f))
     override var tell: (Happening) -> Unit = {}
     override var cover = 0f; override var aside = 0f; override var calm = false; override var resting = false
-    private var watched: String? = null; private var chain = 0; private var last = 0L; private var held = ""
+    private var watched: String? = null; private var chain = 0; private var last = 0L; private var held = ""; private var doing = Act.STAND
 
-    private fun show(reel: Reel?) { glance = Glance(emptyList(), 0f, 9f, 0, reel, 0f, watched, if (watched != null) Act.STAND else null, 0f) }
+    private fun show(reel: Reel?) { glance = Glance(emptyList(), 0f, 9f, 0, reel, 0f, watched, if (watched != null) doing else null, 0f) }
     override fun sync(outlook: Outlook, sudden: Boolean) {}
     override fun drag(dx: Float, dy: Float, x: Float, y: Float) {}
     override fun release(vx: Float, vy: Float) {}
@@ -76,8 +76,9 @@ open class StillWorld(private val picture: Int = R.drawable.valley_still) : Worl
         chain = if (now - last < 1_800_000_000L) chain + 1 else 1; last = now; tell(Happening.Swept(chain, false, x, y))
     }
     override fun pinch(factor: Float) {}
-    override fun watch(id: String?) { watched = id; show(glance?.reel) }
-    override fun invite(id: String, act: Act) {}
+    override fun watch(id: String?) { watched = id; doing = Act.STAND; show(glance?.reel) }
+    /** 움직임은 보여 주지 못해도 순간은 기록할 수 있게 한다. */
+    override fun invite(id: String, act: Act) { if (id == watched) { doing = act; show(glance?.reel) } }
     override fun glide(x: Float) {}
     override fun gust() {}
     override fun play(reel: Reel, id: String) { held = id; show(reel); tell(Happening.Cue(reel, id, 20)) }

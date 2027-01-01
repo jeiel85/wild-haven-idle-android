@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val gl = DeskGl(); val files = Folder(File("app/src/main/assets/world")); val stage = Stage(gl, files)
     // "and"로 여러 장면을 이어 적으면 한 번 켠 김에 모두 그린다.
     val jobs = ArrayList<ArrayList<String>>().apply { add(ArrayList()) }; for (x in args) if (x == "and") jobs.add(ArrayList()) else jobs.last().add(x)
-    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "head" -> head(gl, files, stage, args.drop(1)); "scene" -> scene(gl, files, stage, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
+    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "head" -> head(gl, files, stage, args.drop(1)); "watch" -> watch(gl, files, args.drop(1)); "scene" -> scene(gl, files, stage, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
     check(gl.error() == 0) { "GL 오류" }
 }
 
@@ -95,6 +95,14 @@ private fun film(gl: DeskGl, files: Source, a: List<String>) {
     val seconds = mapOf(Reel.INTRO to 9.5f, Reel.WELCOME to 11f, Reel.RESCUE to 6.2f, Reel.RELEASE to 13f, Reel.OPEN to 8f, Reel.FINALE to 14f).getOrDefault(kind, 5f); val total = (seconds * 30).toInt(); var next = 3
     while (t < total) { v.update(dt); t++; val snap = t >= next; if (snap || every > 0) { v.stage.render(v.scene, frame, w, h); val f = if (every > 0) File(out, "${a[0]}/%04d.jpg".format(t - 1)) else File(out, "tmp-${a[0]}.png"); gl.save(frame, w, h, f); if (snap) { frames += ImageIO.read(f); next += total / n } } }
     val sheet = java.awt.image.BufferedImage(w * frames.size, h, java.awt.image.BufferedImage.TYPE_INT_RGB); val gr = sheet.createGraphics(); frames.forEachIndexed { i, f -> gr.drawImage(f, i * w, 0, null) }; ImageIO.write(sheet, "png", File(out, "${a[0]}.png")); println("${a[0]} ${frames.size}장, 일어난 일 ${v.happenings.size}")
+}
+
+/** 곁에 앉아 기다린다: watch 이름 동물 몸짓 시각 되살아난정도 야생(0/1). 그 몸짓이 나오고 1초 뒤를 찍는다. */
+private fun watch(gl: DeskGl, files: Source, a: List<String>) {
+    val v = Valley(gl, files, a[3].toFloat(), kotlin.random.Random(a[1].hashCode())); val w = 540; val h = 1170; v.resize(w, h); val to = gl.texture(w, h, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, h, to, 0, false)
+    val wild = a.getOrNull(5) == "1"; v.cover = 0.4f; v.sync(Outlook(FloatArray(12) { a[4].toFloat() }, booleanArrayOf(true, true, true), AllSpecies.list.map { Resident(it.id, 1f, wild, 0) }), true); v.watch(a[1]); val act = Act.valueOf(a[2]); var t = 0f; var held = 0f
+    while (t < 90f && held < 1f) { if (t % 12f < 1 / 30f) v.invite(a[1], act); v.update(1 / 30f); t += 1 / 30f; held = if (v.glance().act == act) held + 1 / 30f else 0f }
+    v.stage.render(v.scene, frame, w, h); gl.save(frame, w, h, File(out, "${a[0]}.png")); println("${a[1]} ${a[2]} %.0f초".format(t))
 }
 
 /** 도감에 넣는 얼굴: faces 크기 [id,id…]. 되살아난 골짜기의 제자리에서 찍는다. 종마다 몸을 얼마나 돌려 어디까지 담을지만 다르다. */

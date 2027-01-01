@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -251,6 +252,14 @@ class ScreenGalleryTest {
         show(late.copy(protectedAnimals = animals(9, 1)), back = "night")
         tap("way_care"); shot("22_care_night"); tap("close"); tap("way_land"); shot("23_land_night"); tap("close"); tap("way_trails"); shot("24_trails_night"); tap("close")
         tap("way_book"); page("goral_001"); shot("25_page_unmet")
+    }
+
+    /** 골짜기를 그리지 못해 그림 한 장으로 도는 기기에서도 순간을 기록할 수 있다. */
+    @Test
+    fun stillPictureKeepsSightsToo() {
+        show(late.copy(sights = emptySet()), back = "hill", beside = "lynx_001"); assertFalse(has("snap"))
+        for (s in FieldNotes.of("lynx_001")) { repeat(20) { if (!has("snap")) run(1_000) }; tap("snap"); run(300); assertTrue(s.id in store.gameState.value.sights) }
+        run(20_000); assertFalse(has("snap"))
     }
 
     @Test

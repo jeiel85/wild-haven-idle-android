@@ -195,8 +195,8 @@ class Valley(gl: Gl, source: Source, startHour: Float, private val rng: Random =
 
     fun glance(): Glance {
         val e = scene.eye; val marks = ArrayList<Mark>()
-        for ((k, c) in homes) { if (k.last() == '+' || k.last() == '*') continue; ray.set(c.at).add(0f, c.tall * (if (c.resting) 0.75f else 1.12f) + 0.12f, 0f); if (e.project(ray, screen) && screen[0] in -0.05f..1.05f && screen[1] in -0.05f..1.05f && screen[2] < 34f) marks += Mark(k, screen[0], screen[1], c.act, !c.atHome, c.extent / screen[2]) }
-        return Glance(marks, scene.light.night, hour, Region.at(e.look.x), reel, veil, lens.follow?.key, lens.follow?.act, e.look.x)
+        for ((k, c) in homes) { if (k.last() == '+' || k.last() == '*') continue; ray.set(c.at).add(0f, c.tall * (if (c.resting) 0.75f else 1.12f) + 0.12f, 0f); if (e.project(ray, screen) && screen[0] in -0.05f..1.05f && screen[1] in -0.05f..1.05f && screen[2] < 34f) marks += Mark(k, screen[0], screen[1], c.seen, !c.atHome, c.extent / screen[2]) }
+        return Glance(marks, scene.light.night, hour, Region.at(e.look.x), reel, veil, lens.follow?.key, lens.follow?.seen, e.look.x)
     }
 
     companion object {

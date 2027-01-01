@@ -202,19 +202,19 @@ val LocalSide = staticCompositionLocalOf { false }
 
 /** 그늘진 판. 세워 든 화면에서는 아래에서, 눕힌 화면에서는 오른쪽에서 들어온다. */
 @Composable
-fun Shade(seed: Int, modifier: Modifier = Modifier, top: Dp = 34.dp, side: Boolean = LocalSide.current, foot: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun Shade(seed: Int, modifier: Modifier = Modifier, top: Dp = 34.dp, side: Boolean = LocalSide.current, foot: Boolean = true, most: Dp = 620.dp, content: @Composable ColumnScope.() -> Unit) {
     if (side) Column(
         modifier.width(430.dp).fillMaxHeight().understory(seed = seed, side = true).still().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).padding(start = 46.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
         Arrangement.Bottom, content = content,
     ) else Box(modifier.fillMaxWidth().understory(seed = seed).still().windowInsetsPadding(WindowInsets.safeDrawing.only(if (foot) WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal else WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = top, bottom = if (foot) 12.dp else 0.dp), content = content)
+        Column(Modifier.widthIn(max = most).fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = top, bottom = if (foot) 12.dp else 0.dp), content = content)
     }
 }
 
 /** 위에서 드리운 그늘. 아래로 갈수록 옅어지고, 두 귀퉁이에 잔가지가 늘어진다. */
 fun Modifier.canopy(seed: Int = 8): Modifier = drawWithCache {
     val u = 15.dp.toPx(); val r = Random(seed); val h = size.height
-    val fade = Brush.verticalGradient(0f to Tint.Deep.copy(alpha = 0.92f), 0.60f to Tint.Deep.copy(alpha = 0.78f), 0.80f to Tint.Deep.copy(alpha = 0.58f), 1f to Color.Transparent)
+    val fade = Brush.verticalGradient(0f to Tint.Deep.copy(alpha = 0.92f), 0.60f to Tint.Deep.copy(alpha = 0.78f), 0.80f to Tint.Deep.copy(alpha = 0.58f), 0.97f to Color.Transparent, 1f to Color.Transparent)
     val twig = Path(); val leaf = Path()
     for (side in 0..1) for (b in 0..1) {
         val dir = if (side == 0) 1f else -1f; val x0 = if (side == 0) 0f else size.width; val y0 = h * (0.34f + b * 0.24f); val far = u * (4.4f - b * 1.5f + r.nextFloat()); val drop = h * (0.26f + r.nextFloat() * 0.10f)
@@ -224,7 +224,9 @@ fun Modifier.canopy(seed: Int = 8): Modifier = drawWithCache {
             one.transform(Matrix().apply { translate(x, y); rotateZ((if (side == 0) 28f + 30f * k else 152f - 30f * k) + down) }); leaf.addPath(one)
         }
     }
-    onDrawBehind { drawPath(leaf, Color(0xFF0E2117).copy(alpha = 0.90f)); drawPath(twig, Color(0xFF0E2117), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)); drawRect(fade) }
+    onDrawBehind { drawPath(leaf, Color(0xFF0E2117).copy(alpha = 0.90f)); drawPath(twig, Color(0xFF0E2117), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        // 그러데이션의 맨 끝 줄은 기기에 따라 첫 빛깔과 섞여 가로줄이 된다. 끝에 닿기 전에 멈춘다.
+        drawRect(fade, size = Size(size.width, h * 0.985f)) }
 }
 
 enum class Tone { SEED, LEAF, PLAIN }
