@@ -41,7 +41,7 @@ tools/      desk(PC에서 같은 그림 그리기) · world(땅·동물 굽기, 
 
 필수 환경:
 
-- JDK 17 이상
+- JDK 17
 - Android SDK Platform 36
 - Android Build Tools 36.0.0
 - Windows에서는 `gradlew.bat`, Linux/macOS/CI에서는 `./gradlew` 사용
@@ -116,16 +116,13 @@ ANDROID_RELEASE_KEY_PASSWORD
 
 | 자료 | 위치 |
 |---|---|
-| 앱 아이콘 512px | [store-graphics/icon-512.png](store-graphics/icon-512.png) |
-| 기능 그래픽 1024×500 | [store-graphics/feature-graphic-1024x500.png](store-graphics/feature-graphic-1024x500.png) |
-| 휴대전화 스크린샷 | [store-graphics/screenshots](store-graphics/screenshots/) |
-| 현재 Play Console 업로드 묶음 | [store-graphics/play-console-current](store-graphics/play-console-current/) |
+| 아이콘, 기능 그래픽, 스크린샷, 등록정보 글 | [store-graphics/play-console-current](store-graphics/play-console-current/) |
 | 버전별 출시 노트 | [store-release-notes](store-release-notes/) |
 | 개인정보처리방침 | [docs/privacy.html](docs/privacy.html) |
 
 ## 개발 원칙
 
-Wild Haven Idle은 야생동물 보호구역 복원 게임입니다. 동물을 소유물처럼 다루거나 접속하지 않았다는 이유로 피해를 주는 구조를 만들지 않습니다.
+동물을 소유물처럼 다루거나 접속하지 않았다는 이유로 피해를 주는 구조를 만들지 않습니다.
 
 다음을 추가하지 않습니다.
 
@@ -143,11 +140,12 @@ Wild Haven Idle은 야생동물 보호구역 복원 게임입니다. 동물을 �
 | 문서 | 내용 |
 |---|---|
 | [AGENTS.md](AGENTS.md) | AI 코딩 에이전트 작업 규칙 |
-| [GAME_DESIGN.md](docs/GAME_DESIGN.md) | 게임 기획과 MVP 범위 |
+| [GAME_DESIGN.md](docs/GAME_DESIGN.md) | 게임 설계 |
 | [TECH_SPEC.md](docs/TECH_SPEC.md) | Android 기술 설계 |
 | [BALANCE.md](docs/BALANCE.md) | 생산량, 비용, 해금 밸런스 |
 | [ART_DIRECTION.md](docs/ART_DIRECTION.md) | 아트 방향과 금지 표현 |
 | [ASSET_LICENSES.md](docs/ASSET_LICENSES.md) | 에셋 출처와 라이선스 기록 |
+| [ANIMAL_FACTS.md](docs/ANIMAL_FACTS.md) | 도감에 적은 사실의 출처 |
 | [IP_AND_ETHICS.md](docs/IP_AND_ETHICS.md) | IP 안전성과 윤리 정책 |
 | [ROADMAP.md](docs/ROADMAP.md) | 단계별 개발 계획 |
 | [MIGRATION.md](docs/MIGRATION.md) | 저장 데이터 마이그레이션 정책 |

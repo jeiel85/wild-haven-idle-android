@@ -58,11 +58,11 @@ def quad(P,M,C,N,S,nose,hip,belly,chest,neck,skull,muzzle,fore,hind,tail,ear,eye
     return b
 
 class Ear:
-    """앞으로 오목하게 휜 얇은 귀. r2가 r1에 가까우면 둥글고, 작으면 뾰족하다."""
+    """앞으로 오목하게 휜 얇은 귀. r2가 r1에 가까우면 둥글고, 작으면 뾰족하다. 아주 작으면 밑이 넓은 세모다(여우)."""
     cut=False
     def __init__(s,a,b,r1,r2,t,bone,x):
-        s.a,s.b,s.r1,s.r2,s.t,s.bone,s.k=np.array(a),np.array(b),r1,r2,t,bone,.016; d=s.b-s.a; s.l=np.linalg.norm(d); d/=s.l; f=np.array([x*.50,0,.87]); f-=d*(f@d); f/=np.linalg.norm(f); s.M=np.stack([np.cross(d,f),d,f],1); s.o=np.clip((r2/r1-.3)/.5,0,1)
+        s.a,s.b,s.r1,s.r2,s.t,s.bone,s.k=np.array(a),np.array(b),r1,r2,t,bone,.016; d=s.b-s.a; s.l=np.linalg.norm(d); d/=s.l; f=np.array([x*.50,0,.87]); f-=d*(f@d); f/=np.linalg.norm(f); s.M=np.stack([np.cross(d,f),d,f],1); s.o=np.clip((r2/r1-.3)/.5,0,1); s.tri=r2<r1*.15
     def d(s,p):
-        q=(p-s.a)@s.M; u=q[...,1]/s.l; t=np.clip(u,0,1); sharp=(1-t)**.72*(.86+1.05*t)*(1-.25*(1-t)**6); rnd=np.where(t<.45,.80+.36*np.sin(t/.45*1.57),1.16*np.sqrt(np.maximum(1-((t-.45)/.55)**2,0))); w=s.r1*(sharp*(1-s.o)+rnd*s.o)+.002
+        q=(p-s.a)@s.M; u=q[...,1]/s.l; t=np.clip(u,0,1); sharp=(1-t)**.72*(.86+1.05*t)*(1-.25*(1-t)**6); rnd=np.where(t<.45,.80+.36*np.sin(t/.45*1.57),1.16*np.sqrt(np.maximum(1-((t-.45)/.55)**2,0))); sharp=(1-t)**.90*(1.06+.22*t)*np.clip(.55+1.5*t,0,1) if s.tri else sharp; w=s.r1*(sharp*(1-s.o)+rnd*s.o)+.002
         x=q[...,0]; c=q[...,2]-.62*x*x/s.r1+s.r1*.16-.10*s.l*t*t; dx=(np.abs(x)-w)*.75; th=s.t*(.62-.30*t); dy=np.maximum(-u,u-1)*s.l; e=np.maximum(dx,dy); g=np.abs(c)*.8-th; return np.minimum(np.maximum(e,g),0)+np.sqrt(np.maximum(e,0)**2+np.maximum(g,0)**2)-.0012
     def box(s): return np.minimum(s.a,s.b)-s.r1*1.5,np.maximum(s.a,s.b)+s.r1*1.5

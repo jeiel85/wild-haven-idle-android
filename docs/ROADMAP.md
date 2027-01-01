@@ -2,6 +2,9 @@
 
 # Wild Haven Idle 개발 로드맵
 
+> Phase 0부터 아래는 0.8.0까지의 기록이다. 지금 상태와 다음 일은 [`.agent/tasks.md`](../.agent/tasks.md)에 있다.
+> 1.0.0(2027-01)에서 그리기·화면·소리·진행 규칙을 처음부터 다시 만들었다([CHANGELOG](../CHANGELOG.md)).
+
 ## Phase 0: 저장소 초기화
 
 ### 목표

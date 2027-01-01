@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val gl = DeskGl(); val files = Folder(File("app/src/main/assets/world")); val stage = Stage(gl, files)
     // "and"로 여러 장면을 이어 적으면 한 번 켠 김에 모두 그린다.
     val jobs = ArrayList<ArrayList<String>>().apply { add(ArrayList()) }; for (x in args) if (x == "and") jobs.add(ArrayList()) else jobs.last().add(x)
-    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
+    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "head" -> head(gl, files, stage, args.drop(1)); "scene" -> scene(gl, files, stage, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
     check(gl.error() == 0) { "GL 오류" }
 }
 
@@ -101,16 +101,45 @@ private fun film(gl: DeskGl, files: Source, a: List<String>) {
 private fun faces(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
     val w = a[0].toInt(); stage.resize(w * 2, w * 2); val to = gl.texture(w, w, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, w, to, 0, false); val only = a.getOrNull(1)?.split(',')
     // 돌려 보는 각, 머리 쪽으로 당기는 정도, 담는 크기(키의 배수), 몸짓
-    val how = mapOf("rabbit_001" to listOf(.7f, .45f, 1.6f), "fox_001" to listOf(.6f, .7f, 1.15f), "deer_001" to listOf(.6f, .9f, .98f), "owl_001" to listOf(.25f, .5f, 1.5f), "hedgehog_001" to listOf(.75f, .35f, 2.9f), "squirrel_001" to listOf(.7f, .4f, 1.5f), "raccoondog_001" to listOf(.5f, .7f, 1.15f), "mandarin_001" to listOf(.9f, .5f, 1.6f), "otter_001" to listOf(.6f, .75f, 1.45f), "kingfisher_001" to listOf(.9f, .5f, 1.6f), "heron_001" to listOf(.9f, .85f, .56f), "waterdeer_001" to listOf(.6f, .85f, .8f), "crane_001" to listOf(.9f, .85f, .56f), "marten_001" to listOf(.6f, .75f, 1.45f), "lynx_001" to listOf(.5f, .75f, 1.0f), "goral_001" to listOf(.6f, .8f, .95f), "bear_001" to listOf(.5f, .75f, 1.0f))
+    val how = mapOf("rabbit_001" to listOf(.7f, .45f, 1.6f), "fox_001" to listOf(.6f, .7f, 1.15f), "deer_001" to listOf(.6f, .9f, .98f), "owl_001" to listOf(.25f, .5f, 1.5f), "hedgehog_001" to listOf(.75f, .35f, 2.9f), "squirrel_001" to listOf(.7f, .4f, 1.5f), "raccoondog_001" to listOf(.5f, .7f, 1.15f), "mandarin_001" to listOf(1.1f, .5f, 1.6f), "otter_001" to listOf(.6f, .75f, 1.45f), "kingfisher_001" to listOf(1.0f, .5f, 1.6f), "heron_001" to listOf(1.15f, .88f, .50f), "waterdeer_001" to listOf(.6f, .85f, .8f), "crane_001" to listOf(1.15f, .88f, .50f), "marten_001" to listOf(.6f, .75f, 1.45f), "lynx_001" to listOf(.5f, .75f, 1.0f), "goral_001" to listOf(.6f, .8f, .95f), "bear_001" to listOf(.5f, .75f, 1.0f))
     val valley = stage.valley!!
     for (sp in AllSpecies.list) { if (only != null && sp.id !in only) continue
-        val s = Scene(); s.light.set(8.4f); s.grow.fill(.85f); s.time = 4f; val herd = Herd(valley, files, a.getOrNull(2)?.toInt() ?: 11); val c = herd.add(sp.id, true); c.vigor = 1f; val h = how.getValue(sp.id)
+        val s = Scene(); s.light.set(8.4f); s.grow.fill(.85f); s.time = 4f; val herd = Herd(valley, files, a.getOrNull(2)?.toInt() ?: if (sp.mesh == "otter") 5 else 11); val c = herd.add(sp.id, true); c.vigor = 1f; val h = how.getValue(sp.id)
         c.scripted = true; c.hold(); c.begin(if (sp.perches) Act.PERCH else if (sp.floats) Act.STAND else if (sp.id == "squirrel_001") Act.SIT else Act.STAND, 99f); val sunny = kotlin.math.atan2(s.light.sun.x, s.light.sun.z); val cam = 0f; c.yaw = cam + h[0] * (if (sunny > 0) 1f else -1f)
-        repeat(150) { c.update(1 / 30f, herd.waterAt(c.at.x, c.at.z), it / 30f); c.look.set(c.at.x + sin(cam + .25f) * 6f, c.at.y + c.tall, c.at.z + cos(cam + .25f) * 6f); c.lookFor = 1f }; herd.update(s, 0.001f)
+        repeat(150) { c.update(1 / 30f, herd.waterAt(c.at.x, c.at.z), it / 30f); val aim = if (sp.mesh in setOf("heron", "crane", "kingfisher", "mandarin")) c.yaw * .92f else cam + .25f; c.look.set(c.at.x + sin(aim) * 6f, c.at.y + c.tall, c.at.z + cos(aim) * 6f); c.lookFor = 1f }; herd.update(s, 0.001f)
         val head = Vec().set(c.headAt()); val size = c.tall * h[2] / 2; val look = Vec(mix(c.at.x, head.x, h[1]), mix(c.at.y + c.tall * .45f, head.y, h[1]), mix(c.at.z, head.z, h[1])); val d = size / kotlin.math.tan(.17f)
         s.eye.look.set(look); s.eye.at.set(look.x + sin(cam) * d, look.y + size * .55f, look.z + cos(cam) * d); s.eye.fov = .34f; s.eye.depth = c.cast.radius * 1.1f; s.eye.falloff = 7f; s.eye.blur = 1f; s.clear[0] = c.at.x; s.clear[1] = c.at.z; s.clear[2] = c.cast.radius; s.clear[3] = 1f
+        if (sp.mesh == "bear") s.light.exposure *= 1.7f // 검은 털은 밝게 찍어야 얼굴이 보인다.
         s.mirrorLevel = (if (c.at.x > 15) 0f else 1f); stage.render(s, frame, w, w); gl.save(frame, w, w, File(out, "face/${sp.mesh}.png"))
     }
+}
+
+/** 아이콘처럼 가까이: head 이름 크기 종 몸을_돌린_각 고개를_돌린_각 머리_쪽으로(0~1) 담는_크기(키의 배수) 시각 눈높이 [x z] */
+private fun head(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
+    val w = a[1].toInt(); stage.resize(w * 2, w * 2); val to = gl.texture(w, w, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, w, to, 0, false); val v = { i: Int -> a[i].toFloat() }
+    val s = Scene(); s.light.set(v(7)); s.grow.fill(1f); s.time = 4f; val herd = Herd(stage.valley!!, files, 11); val c = herd.add(a[2], true); c.vigor = 1f; if (a.size > 10) c.put(v(9), v(10))
+    c.scripted = true; c.hold(); c.begin(Act.STAND, 99f); c.yaw = v(3)
+    repeat(150) { c.update(1 / 30f, herd.waterAt(c.at.x, c.at.z), it / 30f); c.look.set(c.at.x + sin(v(4)) * 6f, c.at.y + c.tall * .9f, c.at.z + cos(v(4)) * 6f); c.lookFor = 1f }; herd.update(s, 0.001f)
+    val h = Vec().set(c.headAt()); val size = c.tall * v(6) / 2; val look = Vec(mix(c.at.x, h.x, v(5)), mix(c.at.y + c.tall * .45f, h.y, v(5)), mix(c.at.z, h.z, v(5))); val d = size / kotlin.math.tan(.17f)
+    s.eye.look.set(look); s.eye.at.set(look.x, look.y + size * v(8), look.z + d); s.eye.fov = .34f; s.eye.depth = c.cast.radius * 1.1f; s.eye.falloff = 7f; s.eye.blur = 1f; s.clear[0] = c.at.x; s.clear[1] = c.at.z; s.clear[2] = c.cast.radius; s.clear[3] = 1f
+    s.mirrorLevel = (if (c.at.x > 15) 0f else 1f); stage.render(s, frame, w, w); gl.save(frame, w, w, File(out, "${a[0]}.png"))
+}
+
+/**
+ * 꾸민 장면: scene 이름 너비x높이 시각 되살아난_정도 눈x,높이,z 볼곳x,높이,z 화각 초점깊이 동물:x:z:몸을_돌린_각:몸짓[:고개를_돌린_각],… [영상 초]
+ * 높이는 그 자리 땅에서 잰다. 영상이면 0001.jpg…로 남긴다.
+ */
+private fun scene(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
+    val (w, h) = a[1].split('x').map { it.toInt() }; stage.resize(w * 3 / 2, h * 3 / 2); val to = gl.texture(w, h, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, h, to, 0, false); val land = stage.valley!!.land
+    val s = Scene(); s.light.set(a[2].toFloat()); s.grow.fill(a[3].toFloat()); s.time = 20f; val herd = Herd(stage.valley!!, files, 11)
+    fun spot(t: String) = t.split(',').map { it.toFloat() }.let { (x, y, z) -> Vec(x, land.height(x, z) + y, z) }
+    val eye = spot(a[4]); val look = spot(a[5]); s.eye.at.set(eye); s.eye.look.set(look); s.eye.fov = a[6].toFloat(); s.eye.depth = eye.distance(look) * .3f; s.eye.falloff = a[7].toFloat(); s.eye.blur = 1f
+    val cast = a[8].split(',').filter { it.isNotEmpty() }.map { q -> val t = q.split(':'); val c = herd.add(t[0] + "_001", true); c.vigor = 1f; c.put(t[1].toFloat(), t[2].toFloat()); c.scripted = true; c.hold(); c.begin(Act.valueOf(t[4]), 999f); c.yaw = t[3].toFloat(); c to (t.getOrNull(5)?.toFloat() ?: c.yaw) }
+    s.mirrorLevel = (if (look.x > 15) 0f else land.level(look.x, -5.5f).let { if (it == Land.NONE) 1f else it }) - Region.drought(s.grow, look.x); val dt = 1 / 30f
+    fun tick() { s.time += dt; for ((c, head) in cast) { c.look.set(c.at.x + sin(head) * 6f, c.at.y + c.tall * .9f, c.at.z + cos(head) * 6f); c.lookFor = 1f; c.update(dt, herd.waterAt(c.at.x, c.at.z), s.time) } }
+    repeat(200) { tick() }; herd.update(s, 0.001f); val film = a.getOrNull(9)?.toFloat() ?: 0f
+    if (film <= 0f) { stage.render(s, frame, w, h); gl.save(frame, w, h, File(out, "${a[0]}.png")); return }
+    val dir = File(out, a[0]); dir.mkdirs(); dir.listFiles()?.forEach { it.delete() }; repeat((film * 30).toInt()) { i -> tick(); herd.update(s, 0.0001f); stage.render(s, frame, w, h); gl.save(frame, w, h, File(dir, "%04d.jpg".format(i))) }
 }
 
 /** 시설마다의 작은 풍경: places 크기 */

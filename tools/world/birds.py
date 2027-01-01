@@ -38,6 +38,7 @@ def bird(body,rad,tilt,neck,skull,beak,hip,knee,hock,foot,leg,eye,tail,wing,w=.0
             for i in range(k): t=i/max(k-1,1); feather(b,'w'+s+bn,mix3(pa,pb,t)+np.array([0,.012*span,.03*span]),(x*(.10+.35*(bn=='3')),0,-1),U,cho*(.60 if bn!='3' else .5),cho*.27,cB)
             b.more[-1:]=b.more[-1:]; horn(b,'w'+s+bn,[pa+np.array([0,0,.02*span]),mix3(pa,pb,.5)+np.array([0,.006*span,.025*span]),pb+np.array([0,0,.02*span])],[.034*span,.028*span,.018*span],cB,0,7)
     b.spread=True; b.coat=lambda V,n: np.clip((np.linalg.norm(V-b.nose,axis=1)-bl)/.05,0,1)*.0+np.where(V[:,1]<hock[1]+.1*(knee[1]-hock[1]),0.,1.)*np.clip((np.linalg.norm(V-pt(S),axis=1))/(skull[2]*2.2),.25,1)
+    soft=b.coat; b.coat=lambda V,n: np.minimum.reduce([soft(V,n)]+[np.clip((np.linalg.norm(V-c,axis=1)-r*1.5)/(r*3),0,1) for c,r in b.eyes]+[np.clip((np.linalg.norm(V-b.nose,axis=1)-bl)/(br*2.5),0,1)]) # 눈과 부리 둘레는 깃이 짧다
     return b
 mix3=lambda a,b,t: np.asarray(a)*(1-t)+np.asarray(b)*t
 def quills(b,x,ps,bone='root'):
@@ -49,13 +50,13 @@ class Plume:
     def rows(s,f=70,k=.10): return s.c*(1+k*np.sin(s.z*f+2.2*np.sin(s.x*f*.9+s.y*f*.5))[...,None])
 def owl():
     A,Bc,D=C('a87c4c'),C('7a5534'),C('33241a')
-    b=bird((-.02,.27),(.135,.135,.205),1.15,[(.03,.40,.110),(.045,.465,.105),(.06,.53,.10)],(.125,.108,.105),(.030,.019,C('2d2824'),-.5,.020),(-.01,.17),(.045,.13),(.005,.065),(.03,.02),(.055,.045,.030,.017),(.088,.012,.050,.030),[(-.14,.13)],(.78,.26,A,Bc,D),w=.055,eyef=1.,toe=.055)
+    b=bird((-.02,.27),(.135,.135,.205),1.15,[(.03,.40,.110),(.045,.465,.105),(.06,.53,.10)],(.125,.108,.105),(.098,.027,C('26211f'),-.50,.036),(-.01,.17),(.045,.13),(.005,.065),(.03,.02),(.055,.045,.030,.017),(.088,.012,.050,.030),[(-.14,.13)],(.78,.26,A,Bc,D),w=.055,eyef=1.,toe=.055)
     b.iris=(.92,.47,.07)
     def col(p,n):
-        k=Plume(b,p,n,A); s=noise(p,64,2)+.4*noise(p,130,1); k.put(D,st(.25,.6,s)*st(.3,-.2,n[...,2])*.85); k.put(C('d9b684'),st(-.25,-.6,s)*.5); fr=st(-.1,.45,n[...,2])*(1-k.head); k.put(C('d2a66c'),fr*.85); k.put(D,fr*st(.45,.75,np.sin(k.x*115+.6))*st(.18,.25,k.y)*.8); disc=k.head*st(.02,.05,k.f); r=np.hypot(k.x-.050,k.g-.012); k.put(C('d8b88c'),disc*st(.066,.05,r)); k.put(D,disc*st(.006,.002,np.abs(r-.062))*.7); k.put(C('f0e4cc'),disc*st(.030,.012,k.x)*.9); k.put(C('f3ead8'),st(.43,.45,k.y)*st(.475,.46,k.y)*st(-.1,.4,n[...,2])*st(.08,.04,k.x)); k.put(C('c9a878'),st(.14,.10,k.y)); k.put(D,st(.026,.016,k.y)); return k.rows(90,.06)
-    b.col=col; b.fur=.016; b.grid=.0095
+        k=Plume(b,p,n,A); s=noise(p,64,2)+.4*noise(p,130,1); k.put(D,st(.25,.6,s)*st(.3,-.2,n[...,2])*.85); k.put(C('d9b684'),st(-.25,-.6,s)*.5); fr=st(-.1,.45,n[...,2])*(1-k.head); k.put(C('d2a66c'),fr*.85); k.put(D,fr*st(.05,.55,np.sin(k.x*128+.9*np.sin(k.y*31)))*st(-.75,-.1,np.sin(k.y*64+5*np.sin(k.x*64)))*st(.16,.22,k.y)*.85); k.put(C('f1e6d0'),fr*st(.055,.03,np.abs(k.y-.405))*st(.085,.05,k.x)); disc=k.head*st(.02,.05,k.f); r=np.hypot(k.x-.050,k.g-.012); k.put(C('d8b88c'),disc*st(.066,.05,r)); k.put(D,disc*st(.007,.002,np.abs(r-.064))*.85); k.put(C('efe4cf'),disc*st(.018,.008,k.x)*st(-.05,-.02,k.g)*st(.05,.03,k.g)); k.put(D,k.head*st(.013,.005,np.abs(k.g-.040-.95*(k.x-.018)))*st(.012,.022,k.x)*st(.105,.085,k.x)*st(.0,.03,k.f)); k.put(C('f0e4cc'),disc*st(.030,.012,k.x)*.9); k.put(C('f3ead8'),st(.43,.45,k.y)*st(.475,.46,k.y)*st(-.1,.4,n[...,2])*st(.08,.04,k.x)); k.put(C('c9a878'),st(.14,.10,k.y)); k.put(D,st(.026,.016,k.y)); return k.rows(90,.06)
+    b.col=col; b.fur=.016; b.grid=.008; b.tris=7800
     for x in(1,-1):
-        for i in range(4): feather(b,'head',(x*(.052+.012*i),.605,.055),(x*(.42+.10*i),.9,-.10-.05*i),(0,.3,1),.105-.012*i,.030,Bc,D)
+        for i in range(5): feather(b,'head',(x*(.046+.009*i),.600,.062-.006*i),(x*(.46+.13*i),.9,-.16-.07*i),(0,.3,1),.128-.014*i,.021,mix3(D,Bc,.35*(i%2)),D)
         quills(b,x,[((.115,.27-.045*i,-.055-.016*i),(-.10,-1,-.30),.20,.055,mix3(A,Bc,(i%2)),D) for i in range(5)],'chest')
     quills(b,1,[((.03*i,.15,-.125),(.05*i,-1,-.35),.12,.05,A,D) for i in(-1,0,1)]); return b
 def mandarin():
@@ -69,7 +70,7 @@ def mandarin():
     quills(b,1,[((0,.225,.085),(0,-.25,-1),.10,.040,G,C('8a3b1c'))],'head'); quills(b,1,[((.025*i,.125,-.17),(.06*i,.05,-1),.09,.045,C('5a4a3c'),C('2c2a33')) for i in(-1,0,1)]); return b
 def kingfisher():
     T,Bd,O=C('1c8fb4'),C('0f5f8c'),C('e37a25')
-    b=bird((-.005,.088),(.046,.046,.068),.75,[(.025,.125,.038),(.034,.145,.036),(.042,.160,.036)],(.038,.036,.042),(.070,.0115,C('231f1e'),-.08,.0),(-.005,.045),(.015,.035),(-.002,.018),(.008,.006),(.014,.010,.006,.005),(.014,.005,.030,.0085),[(-.055,.055)],(.20,.085,Bd,T,C('0c3e60')),w=.016,toe=.016)
+    b=bird((-.005,.088),(.046,.046,.068),.75,[(.025,.125,.038),(.034,.145,.036),(.042,.160,.036)],(.038,.036,.042),(.070,.0115,C('231f1e'),-.08,.0),(-.005,.045),(.015,.035),(-.002,.018),(.008,.006),(.014,.010,.006,.005),(.014,.007,.0345,.0092),[(-.055,.055)],(.20,.085,Bd,T,C('0c3e60')),w=.016,toe=.016)
     def col(p,n):
         k=Plume(b,p,n,Bd); k.put(C('35c4de'),st(.3,.8,-n[...,2])*st(.022,.010,k.x)); s=noise(p,230,3); k.put(C('45b8d8'),st(.35,.6,s)*.6*st(.1,-.2,n[...,2])); k.put(O,st(.0,.45,n[...,2])*(1-k.head)); k.put(O,k.head*st(.010,.0,k.g)*st(.0,.01,k.f+.01)*st(.016,.026,k.x)); k.put(C('faf3e6'),k.head*st(-.006,-.016,k.g)*st(.028,.018,k.x)); k.put(C('faf3e6'),k.head*st(.011,.005,np.hypot(k.f+.020,k.g+.004))*st(.02,.028,k.x)); k.put(C('d24a2a'),st(.022,.014,k.y)); return k.rows(200,.05)
     b.col=col; b.fur=.0045; b.grid=.0034; b.tris=3200
