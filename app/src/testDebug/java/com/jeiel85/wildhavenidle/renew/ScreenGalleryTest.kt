@@ -94,7 +94,9 @@ private class FakeExtras(override val free: Boolean = false) : Extras {
 
 /** 실제 그리는 코드로 미리 그려 둔 골짜기(tools/desk, `live`)를 뒤에 깐다. 놀이는 [StillWorld]와 같다. */
 private class PaintedWorld(name: String) : StillWorld() {
-    private val picture = ScreenGalleryTest::class.java.getResourceAsStream("/valley/$name.jpg")!!.use { BitmapFactory.decodeStream(it) }.asImageBitmap()
+    private fun load(name: String) = ScreenGalleryTest::class.java.getResourceAsStream("/valley/$name.jpg")!!.use { BitmapFactory.decodeStream(it) }.asImageBitmap()
+    private var picture by mutableStateOf(load(name))
+    fun turn(name: String) { picture = load(name) }
     @Composable override fun Picture(modifier: Modifier) = Image(picture, null, modifier, contentScale = ContentScale.Crop)
 }
 
@@ -200,6 +202,20 @@ class ScreenGalleryTest {
         assertEquals(902L, store.gameState.value.lightsCollected)
         assertEquals(0.0, viewModel.pending.value, 1e-3)
     }
+
+    /** 스토어 등록정보에 올릴 화면(9:16). store-graphics/screenshots.py가 가져간다. */
+    private fun storeShots(tongue: String) {
+        show(late.copy(goalIndex = 22, lastDailyBonusClaimedAtMillis = T0, sights = FieldNotes.all.take(8).map { it.id }.toSet() + "lynx_001.drink"), back = "store_home"); val painted = world as PaintedWorld
+        fun turn(name: String) { painted.turn("store_$name"); run(500) }
+        world.glance = Glance(listOf(Mark("deer_001", .30f, .27f, Act.STAND, false, .1f), Mark("fox_001", .61f, .40f, Act.SIT, true, .1f)), 0f, 9f, 0, null, 0f, null, null, 0f); run(500); shot("store_${tongue}_1")
+        turn("land"); world.glance = Glance(emptyList(), 0f, 9f, 0, null, 0f, null, null, 0f); tap("way_land"); shot("store_${tongue}_4"); tap("close")
+        turn("night"); shot("store_${tongue}_6"); turn("wet"); tap("way_trails"); shot("store_${tongue}_7"); tap("close"); tap("way_book"); shot("store_${tongue}_5"); tap("close")
+        turn("lynx"); tap("way_care"); rule.onNodeWithTag("sit_lynx_001").performScrollTo(); run(800); tap("sit_lynx_001")
+        world.glance = Glance(emptyList(), 0f, 9f, 2, null, 0f, "lynx_001", Act.SIT, -30f); run(500); shot("store_${tongue}_2"); tap("leave")
+        turn("return"); tap("way_care"); rule.onNodeWithTag("release_deer_001").performScrollTo(); run(800); tap("release_deer_001"); shot("store_${tongue}_3")
+    }
+    @Test @Config(qualifiers = "ko-w411dp-h732dp-normal-long-notround-port-420dpi-keyshidden-nonav") fun storeKorean() = storeShots("ko")
+    @Test @Config(qualifiers = "en-w411dp-h732dp-normal-long-notround-port-420dpi-keyshidden-nonav") fun storeEnglish() = storeShots("en")
 
     private fun marks() { world.glance = Glance(listOf(Mark("deer_001", .3f, .42f, Act.STAND, false, .2f), Mark("rabbit_001", .62f, .5f, Act.STAND, true, .2f), Mark("owl_001", .8f, .36f, Act.PERCH, false, .2f)), 0f, 9f, 0, null, 0f, null, null, 0f) }
 

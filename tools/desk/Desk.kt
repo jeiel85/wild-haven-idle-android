@@ -126,7 +126,7 @@ private fun head(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
 }
 
 /**
- * 꾸민 장면: scene 이름 너비x높이 시각 되살아난_정도 눈x,높이,z 볼곳x,높이,z 화각 초점깊이 동물:x:z:몸을_돌린_각:몸짓[:고개를_돌린_각],… [영상 초]
+ * 꾸민 장면: scene 이름 너비x높이 시각 되살아난_정도 눈x,높이,z 볼곳x,높이,z 화각 초점깊이 동물:x:z:몸을_돌린_각:몸짓[:고개를_돌린_각],… [영상 초] [씨앗 수]
  * 높이는 그 자리 땅에서 잰다. 영상이면 0001.jpg…로 남긴다.
  */
 private fun scene(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
@@ -138,6 +138,8 @@ private fun scene(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
     s.mirrorLevel = (if (look.x > 15) 0f else land.level(look.x, -5.5f).let { if (it == Land.NONE) 1f else it }) - Region.drought(s.grow, look.x); val dt = 1 / 30f
     fun tick() { s.time += dt; for ((c, head) in cast) { c.look.set(c.at.x + sin(head) * 6f, c.at.y + c.tall * .9f, c.at.z + cos(head) * 6f); c.lookFor = 1f; c.update(dt, herd.waterAt(c.at.x, c.at.z), s.time) } }
     repeat(200) { tick() }; herd.update(s, 0.001f); val film = a.getOrNull(9)?.toFloat() ?: 0f
+    // 마지막에 적은 수만큼 씨앗을 띄운다.
+    val seeds = a.getOrNull(10)?.toInt() ?: 0; for (i in 0 until seeds) { val u = i * 2.4f; val x = look.x + sin(u) * (.8f + i * .28f); val z = look.z + 1.5f + cos(u) * 1.8f; s.motes.lights[i * 4] = x; s.motes.lights[i * 4 + 1] = land.height(x, z) + .9f + (i * 37 % 10) * .14f; s.motes.lights[i * 4 + 2] = z; s.motes.lights[i * 4 + 3] = 1f }; s.motes.lightCount = seeds
     if (film <= 0f) { stage.render(s, frame, w, h); gl.save(frame, w, h, File(out, "${a[0]}.png")); return }
     val dir = File(out, a[0]); dir.mkdirs(); dir.listFiles()?.forEach { it.delete() }; repeat((film * 30).toInt()) { i -> tick(); herd.update(s, 0.0001f); stage.render(s, frame, w, h); gl.save(frame, w, h, File(dir, "%04d.jpg".format(i))) }
 }

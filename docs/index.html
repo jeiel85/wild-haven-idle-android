@@ -24,7 +24,7 @@ body { font: 1.0625rem/1.7 Text, "Apple SD Gothic Neo", "Malgun Gothic", sans-se
 h1, h2 { font-family: Title, Text, sans-serif; font-weight: 400; line-height: 1.14; letter-spacing: -.02em; text-wrap: balance; }
 h2 { font-size: clamp(2rem, 5.2vw, 3.75rem); }
 a { color: inherit; }
-img, video { display: block; width: 100%; }
+img, video { display: block; width: 100%; height: auto; }
 p { max-width: 36em; }
 .en [data-ko], html:not(.en) [data-en] { display: none; }
 .wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
@@ -34,7 +34,7 @@ p { max-width: 36em; }
 
 header { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; }
 header video { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 50% 60%; z-index: -1; }
-header::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--deep) 1%, rgb(10 23 17 / .78) 22%, rgb(10 23 17 / .28) 48%, rgb(10 23 17 / 0) 66%), linear-gradient(180deg, rgb(10 23 17 / .62), rgb(10 23 17 / 0) 16%); }
+header::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--deep) 1%, rgb(10 23 17 / .8) 24%, rgb(10 23 17 / .5) 46%, rgb(10 23 17 / 0) 72%), linear-gradient(180deg, rgb(10 23 17 / .86), rgb(10 23 17 / .6) 8%, rgb(10 23 17 / 0) 20%); }
 .bar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
 .bar b { font-family: Title; font-weight: 400; font-size: 1.125rem; }
 .bar button { font: inherit; font-size: 1rem; color: var(--mist); background: rgb(10 23 17 / .72); border: 0; border-radius: 1em .35em 1em .35em; padding: .45em 1em; cursor: pointer; }
@@ -72,7 +72,7 @@ input[type=range]::-moz-range-thumb { width: 34px; height: 34px; border: 0; bord
 .last img { width: clamp(120px, 20vw, 232px); border-radius: 24%; }
 footer { padding: 34px 0 64px; color: var(--haze); font-size: 1rem; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
-@media (max-width: 720px) { .last { grid-template-columns: 1fr; } .last img { order: -1; } .slide { aspect-ratio: 4 / 5; } .faces { grid-template-columns: repeat(3, 1fr); gap: 24px 14px; } }
+@media (max-width: 720px) { .last { grid-template-columns: 1fr; } .last img { order: -1; } .slide { aspect-ratio: 4 / 5; } .faces { grid-template-columns: repeat(3, 1fr); gap: 24px 14px; } .film .wrap { position: static; } .film video { height: 120vw; } .film::after { background: linear-gradient(180deg, var(--deep), rgb(10 23 17 / 0) 16%); } .film::after { height: 120vw; bottom: auto; } .film .wrap { padding-top: 26px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>

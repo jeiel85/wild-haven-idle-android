@@ -3,114 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Wild Haven Idle 개인정보처리방침 — 게임 기록은 기기에만 저장되며, 고를 수 있는 광고와 결제에 Google의 도구를 씁니다.">
-  <meta name="theme-color" content="#31543d">
+  <meta name="description" content="와일드 헤이븐 개인정보처리방침 — 게임 기록은 기기에만 저장되며, 고를 수 있는 광고와 결제에 Google의 도구를 씁니다.">
+  <meta name="theme-color" content="#0a1711">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
-  <title>Privacy Policy — Wild Haven Idle</title>
+  <title>개인정보처리방침 · Wild Haven</title>
   <style>
-    :root {
-      color-scheme: light;
-      --forest: #1f3c2c;
-      --leaf: #4f8a5b;
-      --moss: #dfead1;
-      --paper: #fffaf0;
-      --ink: #17231b;
-      --muted: #5e6d62;
-      --line: rgba(31, 60, 44, 0.16);
-    }
+    @font-face { font-family: Title; src: url(site/title.woff2) format("woff2"); font-display: swap; }
+    @font-face { font-family: Text; src: url(site/text.woff2) format("woff2"); font-display: swap; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--ink);
-      background: linear-gradient(180deg, #f7f2e6 0%, #eef4e5 44%, #f8f1df 100%);
-      line-height: 1.7;
-    }
-    a { color: var(--leaf); }
-    .shell {
-      width: min(820px, calc(100% - 40px));
-      margin: 0 auto;
-      padding: 40px 0 80px;
-    }
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 22px 0 40px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 36px;
-    }
-    .brand {
-      font-weight: 800;
-      color: var(--forest);
-      text-decoration: none;
-      font-size: 1.05rem;
-    }
-    .lang-switch {
-      display: inline-flex;
-      gap: 4px;
-      padding: 6px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      background: rgba(255, 250, 240, 0.74);
-    }
-    .lang-switch button {
-      padding: 6px 12px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.88rem;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-    .lang-switch button.active {
-      background: var(--forest);
-      color: white;
-    }
-    h1 {
-      margin: 0 0 6px;
-      color: var(--forest);
-      font-size: clamp(2rem, 5vw, 2.8rem);
-      line-height: 1.1;
-    }
-    .meta {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin: 0 0 32px;
-    }
-    h2 {
-      color: var(--forest);
-      margin: 36px 0 12px;
-      font-size: 1.25rem;
-    }
-    p, li { color: #2a3a30; }
+    body { margin: 0; background: #0a1711; color: #dfe9d6; font: 1.0625rem/1.75 Text, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+    a { color: #9bdb6e; }
+    .shell { width: min(760px, 100% - 48px); margin: 0 auto; padding: 22px 0 80px; }
+    .nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(48px, 9vw, 96px); }
+    .brand { font: 400 1.125rem Title, sans-serif; color: #f2f7e9; text-decoration: none; }
+    .lang-switch { display: inline-flex; gap: 6px; }
+    .lang-switch button { font: inherit; font-size: 1rem; color: #f2f7e9; background: #213b2b; border: 0; border-radius: 1em .35em 1em .35em; padding: .4em .9em; cursor: pointer; }
+    .lang-switch button.active { background: #9bdb6e; color: #0a1711; }
+    :focus-visible { outline: 3px solid #ffd36b; outline-offset: 3px; }
+    h1, h2 { font-family: Title, sans-serif; font-weight: 400; color: #f2f7e9; letter-spacing: -.01em; }
+    h1 { font-size: clamp(2.25rem, 7vw, 3.5rem); line-height: 1.12; margin: 0 0 12px; }
+    h2 { font-size: 1.375rem; margin: 44px 0 10px; }
+    .meta { color: #c2d3bc; margin: 0 0 32px; }
+    .callout { margin: 28px 0; padding: 20px 24px; background: #213b2b; border-radius: 22px 8px 22px 8px; color: #f2f7e9; }
+    .callout strong { color: #ffd36b; }
+    code { font-size: .92em; color: #f2f7e9; }
     ul { padding-left: 22px; }
-    .callout {
-      margin: 24px 0;
-      padding: 18px 22px;
-      border-left: 4px solid var(--leaf);
-      background: rgba(223, 234, 209, 0.4);
-      border-radius: 6px;
-    }
-    .callout strong { color: var(--forest); }
     .lang { display: none; }
     .lang.active { display: block; }
-    footer {
-      margin-top: 56px;
-      padding-top: 24px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
+    footer { margin-top: 64px; color: #c2d3bc; }
   </style>
 </head>
 <body>
   <div class="shell">
     <nav class="nav">
-      <a class="brand" href="index.html">Wild Haven Idle</a>
+      <a class="brand" href="index.html">Wild Haven</a>
       <div class="lang-switch" role="tablist">
         <button type="button" data-lang="ko" class="active">한국어</button>
         <button type="button" data-lang="en">English</button>
