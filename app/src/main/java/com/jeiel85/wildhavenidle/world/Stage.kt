@@ -75,6 +75,7 @@ class Stage(private val gl: Gl, private val source: Source) {
 
     private var width = 0; private var height = 0; private var main = 0; private var flat = 0; private var color = 0
     private var half = 0; private var halfT = 0; private var half2 = 0; private var half2T = 0; private var glowF = 0; private var glowT = 0; private var sw = 0; private var sh = 0
+    private var made = 0
     private val shadow = FloatArray(16); private val shadowView = FloatArray(16); private val shadowProjection = FloatArray(16)
     /** 느린 기기에서 줄이는 것: 여러 번 찍는 가장자리, 털의 겹, 풀의 수. */
     var samples = 4; var shells = 14; var lush = 1f; var leaves = 1f; var reflections = true
@@ -102,9 +103,9 @@ class Stage(private val gl: Gl, private val source: Source) {
     }
 
     fun resize(w: Int, h: Int) {
-        if (w == width && h == height) return
-        if (main != 0) { listOf(main, flat, half, half2, glowF).forEach(gl::deleteFrame); listOf(color, halfT, half2T, glowT).forEach(gl::deleteTexture) }
-        width = w; height = h
+        if (w == width && h == height && samples == made) return
+        if (main != 0) { setOf(main, flat, half, half2, glowF).forEach(gl::deleteFrame); listOf(color, halfT, half2T, glowT).forEach(gl::deleteTexture) }
+        width = w; height = h; made = samples
         fun tex(a: Int, b: Int) = gl.texture(a, b, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP)
         color = tex(w, h); flat = gl.frame(w, h, color, 0, samples <= 1); main = if (samples > 1) gl.frame(w, h, 0, 0, true, samples) else flat
         sw = max(1, w / 3); sh = max(1, h / 3); halfT = tex(sw, sh); half = gl.frame(sw, sh, halfT, 0, false); half2T = tex(sw, sh); half2 = gl.frame(sw, sh, half2T, 0, false); glowT = tex(sw, sh); glowF = gl.frame(sw, sh, glowT, 0, false)

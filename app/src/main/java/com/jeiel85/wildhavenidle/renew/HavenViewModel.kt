@@ -7,9 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.jeiel85.wildhavenidle.core.time.TimeProvider
 import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.data.repository.GameRepository
+import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
 import com.jeiel85.wildhavenidle.domain.haven.Facility
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
 import com.jeiel85.wildhavenidle.domain.haven.HavenEconomy
+import com.jeiel85.wildhavenidle.domain.haven.Sight
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -31,6 +34,13 @@ sealed interface Moment {
     data class Joined(val animalId: String) : Moment
     data class Released(val animalId: String) : Moment
     data class Opened(val habitat: Habitat) : Moment
+    /** 야생으로 돌아간 동물의 [level]번째 소식. */
+    data class News(val animalId: String, val level: Int) : Moment
+    /** 처음 시작하는 사람에게 한 번, 이전 판에서 온 사람에게 한 번. */
+    data object Intro : Moment
+    data object Welcome : Moment
+    /** 열일곱 마리가 모두 돌아갔다. */
+    data object Finale : Moment
 }
 
 /** 잠깐 스쳐 가는 알림과 소리. */
@@ -42,6 +52,7 @@ sealed interface Beat {
     data class GoalClaimed(val reward: Double) : Beat
     data class DailyClaimed(val reward: Double) : Beat
     data class AwayDoubled(val reward: Double) : Beat
+    data class SightKept(val sight: Sight) : Beat
 }
 
 class HavenViewModel(
@@ -69,12 +80,17 @@ class HavenViewModel(
     private val _flutterUntil = MutableStateFlow(0L)
     val flutterUntil: StateFlow<Long> = _flutterUntil.asStateFlow()
 
+    /** 지금 곁에서 지켜보는 동물. 회복 중인 동물은 그동안 더 빨리 쉰다. */
+    private val _company = MutableStateFlow<String?>(null)
+    val company: StateFlow<String?> = _company.asStateFlow()
+
     private var known: Set<String>? = null
 
     init {
         viewModelScope.launch {
             // 포인트로 만나든 흔적으로 만나든, 새로 합류한 동물은 여기서 한 번씩 소개한다.
             repository.gameState.collect { current ->
+                if (known == null && !current.valleySeen) push(if (isFresh(current)) Moment.Intro else Moment.Welcome)
                 val ids = current.protectedAnimals.map { it.animalId }.toSet()
                 known?.let { before -> (ids - before).forEach { push(Moment.Joined(it)) } }
                 known = ids
@@ -83,9 +99,14 @@ class HavenViewModel(
     }
 
     fun now(): Long = clock.nowMillis()
+    fun keepCompany(animalId: String?) { _company.value = animalId }
 
     private fun push(moment: Moment) = _moments.update { it + moment }
-    fun dismissMoment() = _moments.update { it.drop(1) }
+    fun dismissMoment() {
+        val done = _moments.value.firstOrNull()
+        _moments.update { it.drop(1) }
+        if (done == Moment.Intro || done == Moment.Welcome) act("markValleySeen") { repository.markValleySeen() }
+    }
 
     /** 저장 I/O 오류는 이번 동작만 건너뛴다. 저장 데이터는 덮어쓰지 않는다. */
     private suspend fun <T> guarded(name: String, action: suspend () -> T): T? =
@@ -117,7 +138,7 @@ class HavenViewModel(
         while (true) {
             delay(1_000)
             val rate = state.value?.let { HavenEconomy.production(it) } ?: continue
-            guarded("passive tick") { repository.addCarePoint(rate * flutterMultiplier()) }
+            guarded("passive tick") { repository.tick(rate * flutterMultiplier(), _company.value, 1_000) }
         }
     }
 
@@ -165,8 +186,18 @@ class HavenViewModel(
     }
 
     fun release(animalId: String) = act("returnToWild") {
-        if (repository.returnToWild(animalId)) push(Moment.Released(animalId))
+        if (!repository.returnToWild(animalId)) return@act
+        push(Moment.Released(animalId))
+        if (repository.gameState.first().protectedAnimals.count { it.returnedToWildAt != null } == AnimalDefinitions.mvpAnimals.size) push(Moment.Finale)
     }
+
+    /** 야생에서 온 소식을 받는다. */
+    fun welcomeNews(animalId: String) = act("welcomeFamily") {
+        val level = repository.welcomeFamily(animalId)
+        if (level > 0) push(Moment.News(animalId, level))
+    }
+
+    fun keepSight(sight: Sight) = act("recordSight") { if (repository.recordSight(sight.id)) _beats.tryEmit(Beat.SightKept(sight)) }
 
     fun openHabitat(habitat: Habitat) = act("openHabitat") {
         if (repository.openHabitat(habitat)) push(Moment.Opened(habitat))
@@ -174,7 +205,7 @@ class HavenViewModel(
 
     fun explore(animalId: String, careful: Boolean) = act("startExpedition") { repository.startExpedition(animalId, careful) }
 
-    fun shortenExpedition() = act("shortenExpedition") { repository.shortenExpedition() }
+    fun shortenExpedition(animalId: String) = act("shortenExpedition") { repository.shortenExpedition(animalId) }
 
     /** 자리를 비운 동안 쌓인 만큼을 한 번 더 받고 그 안내를 닫는다. */
     fun doubleAway() = act("doubleAway") {
@@ -185,8 +216,8 @@ class HavenViewModel(
         _beats.tryEmit(Beat.AwayDoubled(away.points))
     }
 
-    fun finishExpedition() = act("finishExpedition") {
-        val result = repository.finishExpedition() ?: return@act
+    fun finishExpedition(animalId: String) = act("finishExpedition") {
+        val result = repository.finishExpedition(animalId) ?: return@act
         if (!result.joined) _beats.tryEmit(Beat.TracesFound(result.animalId, result.traces))
     }
 
@@ -201,15 +232,20 @@ class HavenViewModel(
     }
 
     fun reset() = act("resetData") {
+        _moments.value = emptyList()
+        _company.value = null
         known = null
         repository.resetData()
-        _moments.value = emptyList()
         _flutterUntil.value = 0L
     }
 
     companion object {
         private const val TAG = "HavenViewModel"
         const val GOLDEN_LIGHT = 10.0
+
+        /** 아직 아무것도 하지 않은 저장인지. 0.8.0까지의 저장에는 [GameState.valleySeen]이 없어 이것으로 가른다. */
+        fun isFresh(state: GameState): Boolean = state.lightsCollected == 0L && state.facilities.isEmpty() && state.sanctuaryLevel == 1 &&
+            state.protectedAnimals.size <= 1 && state.protectedAnimals.all { it.recoveryStage <= 1 }
 
         fun factory(repository: GameRepository, clock: TimeProvider) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")

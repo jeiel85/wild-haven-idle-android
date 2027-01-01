@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val gl = DeskGl(); val files = Folder(File("app/src/main/assets/world")); val stage = Stage(gl, files)
     // "and"로 여러 장면을 이어 적으면 한 번 켠 김에 모두 그린다.
     val jobs = ArrayList<ArrayList<String>>().apply { add(ArrayList()) }; for (x in args) if (x == "and") jobs.add(ArrayList()) else jobs.last().add(x)
-    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
+    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
     check(gl.error() == 0) { "GL 오류" }
 }
 
@@ -73,7 +73,7 @@ private fun live(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
  */
 private fun reel(gl: DeskGl, files: Source, stage: Stage, name: String, a: List<String>) {
     val (w, h) = a[0].split('x').map { it.toInt() }; stage.resize(w, h); val to = gl.texture(w, h, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, h, to, 0, false); val dir = File(out, name); dir.mkdirs(); dir.listFiles()?.forEach { it.delete() }
-    val s = Scene(); val valley = stage.valley!!; val herd = Herd(valley, files, 11); val lens = Lens(valley.land); lens.left = -41f; lens.right = 41f; s.grow.fill(1f); s.light.set(9f); AllSpecies.list.forEach { herd.add(it.id, true).vigor = 0.95f }; var n = 0; val dt = 1 / 30f
+    val s = Scene(); val valley = stage.valley!!; val herd = Herd(valley, files, a.getOrNull(2)?.toInt() ?: 11); val lens = Lens(valley.land); lens.left = -41f; lens.right = 41f; s.grow.fill(1f); s.light.set(9f); AllSpecies.list.forEach { herd.add(it.id, true).vigor = 0.95f }; var n = 0; val dt = 1 / 30f
     repeat(600) { s.time += dt; herd.update(s, dt) }
     for (line in a.drop(1)) {
         val q = line.split(','); val sec = q[0].toFloat(); val v = { i: Int -> q[i].toFloat() }; val who = if (q.size == 6) herd.all.first { it.species.mesh == q[5] } else null
@@ -95,4 +95,30 @@ private fun film(gl: DeskGl, files: Source, a: List<String>) {
     val seconds = mapOf(Reel.INTRO to 9.5f, Reel.WELCOME to 11f, Reel.RESCUE to 6.2f, Reel.RELEASE to 13f, Reel.OPEN to 8f, Reel.FINALE to 14f).getOrDefault(kind, 5f); val total = (seconds * 30).toInt(); var next = 3
     while (t < total) { v.update(dt); t++; val snap = t >= next; if (snap || every > 0) { v.stage.render(v.scene, frame, w, h); val f = if (every > 0) File(out, "${a[0]}/%04d.jpg".format(t - 1)) else File(out, "tmp-${a[0]}.png"); gl.save(frame, w, h, f); if (snap) { frames += ImageIO.read(f); next += total / n } } }
     val sheet = java.awt.image.BufferedImage(w * frames.size, h, java.awt.image.BufferedImage.TYPE_INT_RGB); val gr = sheet.createGraphics(); frames.forEachIndexed { i, f -> gr.drawImage(f, i * w, 0, null) }; ImageIO.write(sheet, "png", File(out, "${a[0]}.png")); println("${a[0]} ${frames.size}장, 일어난 일 ${v.happenings.size}")
+}
+
+/** 도감에 넣는 얼굴: faces 크기 [id,id…]. 되살아난 골짜기의 제자리에서 찍는다. 종마다 몸을 얼마나 돌려 어디까지 담을지만 다르다. */
+private fun faces(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
+    val w = a[0].toInt(); stage.resize(w * 2, w * 2); val to = gl.texture(w, w, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, w, to, 0, false); val only = a.getOrNull(1)?.split(',')
+    // 돌려 보는 각, 머리 쪽으로 당기는 정도, 담는 크기(키의 배수), 몸짓
+    val how = mapOf("rabbit_001" to listOf(.7f, .45f, 1.6f), "fox_001" to listOf(.6f, .7f, 1.15f), "deer_001" to listOf(.6f, .9f, .98f), "owl_001" to listOf(.25f, .5f, 1.5f), "hedgehog_001" to listOf(.75f, .35f, 2.9f), "squirrel_001" to listOf(.7f, .4f, 1.5f), "raccoondog_001" to listOf(.5f, .7f, 1.15f), "mandarin_001" to listOf(.9f, .5f, 1.6f), "otter_001" to listOf(.6f, .75f, 1.45f), "kingfisher_001" to listOf(.9f, .5f, 1.6f), "heron_001" to listOf(.9f, .85f, .56f), "waterdeer_001" to listOf(.6f, .85f, .8f), "crane_001" to listOf(.9f, .85f, .56f), "marten_001" to listOf(.6f, .75f, 1.45f), "lynx_001" to listOf(.5f, .75f, 1.0f), "goral_001" to listOf(.6f, .8f, .95f), "bear_001" to listOf(.5f, .75f, 1.0f))
+    val valley = stage.valley!!
+    for (sp in AllSpecies.list) { if (only != null && sp.id !in only) continue
+        val s = Scene(); s.light.set(8.4f); s.grow.fill(.85f); s.time = 4f; val herd = Herd(valley, files, a.getOrNull(2)?.toInt() ?: 11); val c = herd.add(sp.id, true); c.vigor = 1f; val h = how.getValue(sp.id)
+        c.scripted = true; c.hold(); c.begin(if (sp.perches) Act.PERCH else if (sp.floats) Act.STAND else if (sp.id == "squirrel_001") Act.SIT else Act.STAND, 99f); val sunny = kotlin.math.atan2(s.light.sun.x, s.light.sun.z); val cam = 0f; c.yaw = cam + h[0] * (if (sunny > 0) 1f else -1f)
+        repeat(150) { c.update(1 / 30f, herd.waterAt(c.at.x, c.at.z), it / 30f); c.look.set(c.at.x + sin(cam + .25f) * 6f, c.at.y + c.tall, c.at.z + cos(cam + .25f) * 6f); c.lookFor = 1f }; herd.update(s, 0.001f)
+        val head = Vec().set(c.headAt()); val size = c.tall * h[2] / 2; val look = Vec(mix(c.at.x, head.x, h[1]), mix(c.at.y + c.tall * .45f, head.y, h[1]), mix(c.at.z, head.z, h[1])); val d = size / kotlin.math.tan(.17f)
+        s.eye.look.set(look); s.eye.at.set(look.x + sin(cam) * d, look.y + size * .55f, look.z + cos(cam) * d); s.eye.fov = .34f; s.eye.depth = c.cast.radius * 1.1f; s.eye.falloff = 7f; s.eye.blur = 1f; s.clear[0] = c.at.x; s.clear[1] = c.at.z; s.clear[2] = c.cast.radius; s.clear[3] = 1f
+        s.mirrorLevel = (if (c.at.x > 15) 0f else 1f); stage.render(s, frame, w, w); gl.save(frame, w, w, File(out, "face/${sp.mesh}.png"))
+    }
+}
+
+/** 시설마다의 작은 풍경: places 크기 */
+private fun places(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
+    val w = a[0].toInt(); stage.resize(w * 2, w * 2); val to = gl.texture(w, w, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, w, to, 0, false); val land = stage.valley!!.land
+    val spots = listOf("shrub" to floatArrayOf(-2.2f, 4.0f, 4.4f, .35f, .28f), "path" to floatArrayOf(3f, 1.6f, 6.5f, .9f, .42f), "clinic" to floatArrayOf(-5.2f, 3.9f, 6.4f, 1.0f, .24f), "reed" to floatArrayOf(20.5f, -1.5f, 6f, .7f, .2f), "waterway" to floatArrayOf(22.5f, -4.5f, 9f, .2f, .5f), "hide" to floatArrayOf(26.5f, -8.6f, 9f, 1.3f, .2f), "azalea" to floatArrayOf(-31.9f, 1.3f, 4.6f, .35f, .3f), "cascade" to floatArrayOf(-32f, -17f, 13f, 2.2f, .12f), "ridge" to floatArrayOf(-39.3f, -6.4f, 8f, 1.0f, .25f))
+    for ((n, v) in spots) {
+        val s = Scene(); s.light.set(8.6f); s.grow.fill(.9f); s.time = 9f; val x = v[0]; val z = v[1]; val y = land.height(x, z); val d = v[2]; s.eye.look.set(x, y + v[3], z); s.eye.at.set(x + d * .18f, y + v[3] + sin(v[4]) * d, z + cos(v[4]) * d); s.eye.fov = .62f; s.eye.depth = d * .5f; s.eye.falloff = 40f
+        s.mirrorLevel = if (x > 15) 0f else land.level(x, -5.5f).let { if (it == Land.NONE) 1f else it }; repeat(2) { stage.render(s, frame, w, w) }; gl.save(frame, w, w, File(out, "place/$n.png"))
+    }
 }

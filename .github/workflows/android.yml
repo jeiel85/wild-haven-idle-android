@@ -31,15 +31,15 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Run tests
-        run: ./gradlew test -Proborazzi.test.record=true
+        run: ./gradlew test
 
-      # ScreenGalleryTest가 그린 화면과 진행 속도 기록. 레이아웃과 균형을 눈으로 볼 때 내려받는다.
+      # ScreenGalleryTest가 그린 화면, 글자 대비(contrast.txt), 진행 속도 기록(pacing.txt). 레이아웃과 균형을 눈으로 볼 때 내려받는다.
       - name: Upload screens
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: screens
-          path: app/build/outputs/roborazzi/
+          path: app/build/outputs/screens/
           if-no-files-found: ignore
           retention-days: 7
 

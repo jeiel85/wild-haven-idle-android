@@ -16,7 +16,8 @@ import kotlin.random.Random
 enum class Sfx(val res: Int) {
     LIGHT(R.raw.wh_light), GOLD(R.raw.wh_gold), FLUTTER(R.raw.wh_flutter), BUILD(R.raw.wh_build),
     MILESTONE(R.raw.wh_milestone), TAP(R.raw.wh_tap), SUPPORT(R.raw.wh_support), JOIN(R.raw.wh_join),
-    RELEASE(R.raw.wh_release), TRACE(R.raw.wh_trace), AWAY(R.raw.wh_away), NO(R.raw.wh_no),
+    RELEASE(R.raw.wh_release), TRACE(R.raw.wh_trace), AWAY(R.raw.wh_away),
+    BREEZE(R.raw.wh_breeze), SHUTTER(R.raw.wh_shutter),
 }
 
 /** 효과음·음악·진동과 그 스위치. 미리보기와 시험에서는 null. */
@@ -33,11 +34,15 @@ class HavenAudio(private val context: Context) {
     private val lastPlayed = HashMap<Sfx, Long>()
 
     private var player: MediaPlayer? = null
+    /** 골짜기에서 늘 들리는 셋: 물소리, 낮의 새, 밤의 풀벌레. 눈이 머무는 곳과 때에 따라 크기가 달라진다. */
+    private val nature = arrayOfNulls<MediaPlayer>(3)
+    private val loud = FloatArray(3)
     private var foreground = false
 
     private var soundState by mutableStateOf(prefs.getBoolean("sound", true))
     private var musicState by mutableStateOf(prefs.getBoolean("music", true))
     private var hapticState by mutableStateOf(prefs.getBoolean("haptics", true))
+    private var natureState by mutableStateOf(prefs.getBoolean("nature", true))
 
     var soundOn: Boolean
         get() = soundState
@@ -45,6 +50,9 @@ class HavenAudio(private val context: Context) {
     var musicOn: Boolean
         get() = musicState
         set(value) { musicState = value; prefs.edit().putBoolean("music", value).apply(); refreshMusic() }
+    var natureOn: Boolean
+        get() = natureState
+        set(value) { natureState = value; prefs.edit().putBoolean("nature", value).apply(); refreshNature() }
     var hapticsOn: Boolean
         get() = hapticState
         set(value) { hapticState = value; prefs.edit().putBoolean("haptics", value).apply() }
@@ -66,6 +74,21 @@ class HavenAudio(private val context: Context) {
         foreground = value
         if (!value) pool.autoPause() else pool.autoResume()
         refreshMusic()
+        refreshNature()
+    }
+
+    /** 물가에 얼마나 가까운지[water], 밤이 얼마나 깊은지[night], 땅이 얼마나 살아났는지[life]에 맞춘다. 자주 불러도 된다. */
+    fun listen(water: Float, night: Float, life: Float) {
+        val want = floatArrayOf(0.55f * water, 0.75f * (1 - night) * life, 0.8f * night * (0.4f + 0.6f * life))
+        for (i in want.indices) { loud[i] += (want[i] - loud[i]) * 0.12f; nature[i]?.setVolume(loud[i], loud[i]) }
+    }
+
+    private fun refreshNature() {
+        for (i in nature.indices) {
+            if (!natureOn || !foreground) { nature[i]?.takeIf { it.isPlaying }?.pause(); continue }
+            val p = nature[i] ?: MediaPlayer.create(context, NATURE[i], attributes, 0)?.apply { isLooping = true; setVolume(loud[i], loud[i]) } ?: continue
+            nature[i] = p; p.start()
+        }
     }
 
     private fun refreshMusic() {
@@ -75,7 +98,7 @@ class HavenAudio(private val context: Context) {
         }
         val p = player ?: MediaPlayer.create(context, R.raw.wh_music, attributes, 0)?.apply {
             isLooping = true
-            setVolume(0.45f, 0.45f)
+            setVolume(0.34f, 0.34f)
         } ?: return
         player = p
         p.start()
@@ -84,10 +107,13 @@ class HavenAudio(private val context: Context) {
     private fun stopPlayer() {
         player?.release()
         player = null
+        for (i in nature.indices) { nature[i]?.release(); nature[i] = null }
     }
 
     fun release() {
         stopPlayer()
         pool.release()
     }
+
+    private companion object { val NATURE = intArrayOf(R.raw.wh_water, R.raw.wh_day, R.raw.wh_night) }
 }

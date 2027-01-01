@@ -142,8 +142,12 @@ class DomainMappingTest {
     fun lockedAnimalsExplainTheRealUnlockRule() {
         val state = stateWith(ProtectedAnimal("rabbit_001", recoveryStage = 1, protectedAt = T0))
 
-        // 해금은 누적량이 아니라 현재 보유량으로 판정한다(CheckUnlockConditionsUseCase).
-        assertEquals("보호 포인트 300p 보유 시 보호구역에 합류", subject(state, "fox_001").unlockHint)
+        // 만나는 조건은 CheckUnlockConditionsUseCase가 실제로 쓰는 값 그대로 적는다.
+        assertEquals("멧토끼 회복 7단계가 되면 만나요", subject(state, "fox_001").unlockHint)
+        assertEquals("Meets you when the Korean Hare reaches stage 7", subject(state, "fox_001").unlockHintEn)
+        assertEquals("야생으로 1마리를 돌려보내면 만나요", subject(state, "deer_001").unlockHint)
+        assertEquals("야생으로 3마리를 돌려보내면 만나요", subject(state, "owl_001").unlockHint)
+        assertEquals("구조 신호를 따라가 흔적을 모으면 만나요", subject(state, "lynx_001").unlockHint)
         assertEquals("", subject(state, "rabbit_001").unlockHint)
     }
 }

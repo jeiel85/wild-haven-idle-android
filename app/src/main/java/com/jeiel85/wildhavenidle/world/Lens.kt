@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /** 정해 둔 길을 따라가는 눈. 시간(초)마다 어디서 어디를 볼지 적는다. */
-class Film(val seconds: Float, val shot: (t: Float, at: Vec, look: Vec) -> Float)
+class Film(val seconds: Float, /** 끝나도 [Lens.play]로 바꿀 때까지 마지막 모습으로 기다린다. */ val hold: Boolean = true, val shot: (t: Float, at: Vec, look: Vec) -> Float)
 
 /** 골짜기를 둘러보는 눈. 밀면 미끄러지고, 동물을 지켜보고, 연출 때는 정해 둔 길을 따라간다. */
 class Lens(private val land: Land) {
@@ -43,7 +43,7 @@ class Lens(private val land: Land) {
 
     fun update(s: Scene, dt: Float) {
         val e = s.eye; var depth: Float; var wantFov = FOV; val f = film; val c = follow
-        if (f != null) { clock += dt; wantFov = f.shot(clock, wantAt, wantLook); depth = wantAt.distance(wantLook) * 0.16f; if (clock >= f.seconds) { film = null; settle = 0f; if (c == null) { x = clamp(wantLook.x, left, right); z = clamp(wantLook.z, NEAR, FAR) } } }
+        if (f != null) { clock += dt; wantFov = f.shot(clock, wantAt, wantLook); depth = wantAt.distance(wantLook) * 0.16f; if (clock >= f.seconds && !f.hold) { film = null; settle = 0f; if (c == null) { x = clamp(wantLook.x, left, right); z = clamp(wantLook.z, NEAR, FAR) } } }
         else if (c != null) {
             val r = c.extent * 0.75f; val d = (1.7f + r * 4.1f) * close; val el = 0.20f + 0.05f * close; val h = c.tall
             wantLook.set(c.at.x, c.at.y + h * (if (c.resting) 0.30f else 0.52f) - d * 0.05f, c.at.z); wantAt.set(wantLook.x + sin(turn) * d * cos(el), wantLook.y + sin(el) * d, wantLook.z + cos(turn) * d * cos(el)); depth = r * 1.6f; wantFov = 0.62f

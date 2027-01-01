@@ -2,399 +2,411 @@ package com.jeiel85.wildhavenidle.renew
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jeiel85.wildhavenidle.R
-import com.jeiel85.wildhavenidle.core.format.NumberFormatter
 import com.jeiel85.wildhavenidle.data.model.GameState
+import com.jeiel85.wildhavenidle.domain.balance.BalanceCalculator
 import com.jeiel85.wildhavenidle.domain.dailybonus.DailyBonusRules
 import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
+import com.jeiel85.wildhavenidle.domain.haven.Facility
+import com.jeiel85.wildhavenidle.domain.haven.Families
 import com.jeiel85.wildhavenidle.domain.haven.Goals
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
 import com.jeiel85.wildhavenidle.domain.haven.HavenEconomy
-import com.jeiel85.wildhavenidle.renew.ui.theme.Haven
-import com.jeiel85.wildhavenidle.shop.LocalStore
+import com.jeiel85.wildhavenidle.domain.haven.HavenHomes
+import com.jeiel85.wildhavenidle.domain.haven.Recovery
+import com.jeiel85.wildhavenidle.domain.haven.Trails
+import com.jeiel85.wildhavenidle.view.World
+import com.jeiel85.wildhavenidle.world.Happening
+import com.jeiel85.wildhavenidle.world.Reel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.min
+import kotlin.math.PI
+import kotlin.math.sin
 
-enum class Panel(val title: String, val icon: Int) {
-    TEND("가꾸기", R.drawable.wh_icon_basket),
-    ANIMALS("동물", R.drawable.wh_icon_notebook),
-    TRAILS("구조 신호", R.drawable.wh_icon_binoculars),
-    SETTINGS("설정", R.drawable.wh_icon_settings),
+enum class Sheet { CARE, LAND, TRAILS, BOOK, SETTINGS }
+
+/** 지금 할 수 있는 일의 수. 아래 단추의 표시가 이것을 쓴다. */
+class Chores(state: GameState, now: Long) {
+    val care = state.protectedAnimals.count { a ->
+        a.returnedToWildAt == null && (a.recoveryStage >= Recovery.FULL || Recovery.ready(a, now) > 0 && state.carePoint >= careCost(a.animalId, a.recoveryStage))
+    }
+    val news = state.protectedAnimals.count { Families.next(state, it.animalId, HavenHomes.of(it.animalId), now)?.ready == true }
+    val land = Habitat.entries.count { it.id !in state.unlockedHabitatIds && state.carePoint >= it.openCost && state.protectedAnimals.size >= it.openAnimals }
+    val trails = state.expeditions.count { now >= it.endsAt } + Trails.open(state).count { it.habitat !in Trails.busy(state) }
 }
 
+internal fun definitionOf(id: String) = AnimalDefinitions.mvpAnimals.first { it.id == id }
+internal fun careCost(id: String, stage: Int): Long = BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(definitionOf(id)), stage)
+internal fun Tongue.nameOf(id: String) = definitionOf(id).let { this(it.nameKo, it.nameEn) }
+
+/** 놀이 화면 전체. 골짜기 위에 그늘진 글과 단추만 얹는다. */
 @Composable
-fun HavenApp(viewModel: HavenViewModel, scene: SceneState = remember { SceneState() }) {
-    val state = viewModel.state.collectAsStateWithLifecycle().value
-    if (state == null) { Box(Modifier.fillMaxSize().background(Haven.PaperDeep)); return }
-    val pending by viewModel.pending.collectAsStateWithLifecycle()
-    val moments by viewModel.moments.collectAsStateWithLifecycle()
-    val flutterUntil by viewModel.flutterUntil.collectAsStateWithLifecycle()
-    val audio = LocalAudio.current
-    val view = LocalView.current
+fun HavenApp(viewModel: HavenViewModel, world: World, start: Sheet? = null, beside: String? = null, page: String? = null) {
+    val tongue = Tongue(LocalConfiguration.current.locales[0].language == "ko")
+    CompositionLocalProvider(LocalTongue provides tongue) {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        Box(Modifier.fillMaxSize().background(Tint.Deep)) {
+            world.Picture(Modifier.fillMaxSize())
+            state?.let { Haven(viewModel, world, it, start, beside, page) }
+            AnimatedVisibility(state == null || !world.ready, enter = fadeIn(tween(0)), exit = fadeOut(tween(900))) { Waking() }
+        }
+    }
+}
 
-    var habitat by rememberSaveable { mutableStateOf(Habitat.FOREST) }
-    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var toast by remember { mutableStateOf<String?>(null) }
-    if (habitat.id !in state.unlockedHabitatIds) habitat = Habitat.FOREST
+/** 골짜기를 불러오는 동안의 첫 화면. */
+@Composable
+private fun Waking() {
+    Column(Modifier.fillMaxSize().background(Tint.Deep).testTag("waking").padding(32.dp), Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Txt("WILD HAVEN", size = 34.sp, voice = Voice.TITLE, align = TextAlign.Center)
+        Txt(LocalTongue.current("물이 돌아오는 골짜기", "Where the water comes back"), color = Tint.Haze, align = TextAlign.Center)
+        Txt("EL Studio", Modifier.padding(top = 28.dp), size = 13.sp, color = Tint.Haze)
+    }
+}
 
-    val points = state.carePoint + pending
-    val wildlife = remember(state.protectedAnimals) { DomainMapping.buildWildlifeList(state) }
-    val rate = remember(state.protectedAnimals, state.facilities, state.sanctuaryLevel) { HavenEconomy.production(state) }
+/** 떠오르는 숫자 하나. */
+private class Rise(val x: Float, val y: Float, val text: String, val gold: Boolean) { var age by mutableFloatStateOf(0f) }
 
-    fun open(target: Panel?) { panel = if (panel == target) null else target; audio?.play(Sfx.TAP, 0.6f) }
+@Composable
+private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: Sheet?, startBeside: String?, page: String?) {
+    val t = LocalTongue.current; val audio = LocalAudio.current; val view = LocalView.current; val files = LocalContext.current.filesDir
+    val pending by vm.pending.collectAsStateWithLifecycle(); val moments by vm.moments.collectAsStateWithLifecycle(); val flutter by vm.flutterUntil.collectAsStateWithLifecycle()
+    var now by remember { mutableLongStateOf(vm.now()) }; LaunchedEffect(Unit) { while (true) { delay(500); now = vm.now() } }
+    var sheet by remember { mutableStateOf(start) }; var beside by remember { mutableStateOf<String?>(null) }; var step by remember { mutableIntStateOf(-1) }; var note by remember { mutableStateOf<String?>(null) }
+    val rises = remember { mutableStateListOf<Rise>() }; val moment = moments.firstOrNull(); val film = moment != null && moment !is Moment.Away
+    val current by rememberUpdatedState(state)
 
-    LaunchedEffect(viewModel) {
-        viewModel.beats.collect { beat ->
-            when (beat) {
-                is Beat.Built -> {
-                    audio?.play(if (beat.milestone) Sfx.MILESTONE else Sfx.BUILD, 0.8f)
-                    audio?.buzz(view, beat.milestone)
-                    if (beat.milestone) toast = "${beat.facility.title} 생산 2배"
+    fun sitWith(id: String?) { beside = id; if (id != null) sheet = null; world.watch(id); vm.keepCompany(id?.takeIf { a -> current.protectedAnimals.any { it.animalId == a && it.returnedToWildAt == null } }) }
+    fun rise(x: Float, y: Float, text: String, gold: Boolean) { if (rises.size > 24) rises.removeAt(0); rises += Rise(x, y, text, gold) }
+    LaunchedEffect(Unit) { if (startBeside != null) sitWith(startBeside) }
+
+    // 골짜기를 저장된 상태에 맞춘다.
+    LaunchedEffect(state.protectedAnimals.map { Triple(it.animalId, it.recoveryStage, it.returnedToWildAt != null) }, state.facilities, state.sanctuaryLevel, state.unlockedHabitatIds, state.families) { world.sync(Outlooks.of(state), !world.ready) }
+    SideEffect {
+        world.cover = if (film) 0f else when { beside != null -> 0.40f; sheet == Sheet.LAND || sheet == Sheet.CARE || sheet == Sheet.TRAILS -> 0.52f; else -> 0.10f }
+        world.calm = film || sheet == Sheet.BOOK || sheet == Sheet.SETTINGS; world.resting = sheet == Sheet.BOOK || sheet == Sheet.SETTINGS
+        world.tell = { h ->
+            when (h) {
+                is Happening.Swept -> {
+                    val v = vm.collectLight(h.chain, h.golden); rise(h.x, h.y, "+" + t.points(v), h.golden)
+                    audio?.play(if (h.golden) Sfx.GOLD else Sfx.LIGHT, 0.55f, 0.84f + minOf(h.chain, 18) * 0.045f); if (h.golden) audio?.buzz(view, true)
                 }
-                Beat.SanctuaryBuilt -> audio?.play(Sfx.BUILD, 0.8f)
-                Beat.Supported -> { audio?.play(Sfx.SUPPORT, 0.8f); audio?.buzz(view) }
-                is Beat.TracesFound -> { audio?.play(Sfx.TRACE); toast = "흔적 ${beat.count}개를 찾았습니다" }
-                is Beat.GoalClaimed -> { audio?.play(Sfx.MILESTONE); toast = "목표 달성 +${NumberFormatter.points(beat.reward)}" }
-                is Beat.AwayDoubled -> { audio?.play(Sfx.MILESTONE); toast = "한 번 더 +${NumberFormatter.points(beat.reward)}" }
-                is Beat.DailyClaimed -> { audio?.play(Sfx.MILESTONE); toast = "오늘의 바구니 +${NumberFormatter.points(beat.reward)}" }
+                is Happening.Wings -> { vm.catchFlutter(); audio?.play(Sfx.FLUTTER); audio?.buzz(view, true); note = t("금빛 나비 · ${HavenEconomy.FLUTTER_SECONDS}초 동안 생산 ${HavenEconomy.FLUTTER_MULTIPLIER.toInt()}배", "Golden butterfly · ${HavenEconomy.FLUTTER_MULTIPLIER.toInt()}x for ${HavenEconomy.FLUTTER_SECONDS}s") }
+                is Happening.Touched -> if (current.protectedAnimals.any { it.animalId == h.id }) { audio?.play(Sfx.TAP, 0.7f); sitWith(h.id) }
+                is Happening.Breeze -> audio?.play(Sfx.BREEZE, 0.5f)
+                is Happening.Cue -> step = h.step
+                is Happening.Ended -> { step = -1; val m = vm.moments.value.firstOrNull(); vm.dismissMoment(); if (m is Moment.Joined && vm.moments.value.isEmpty()) sitWith(m.animalId) }
             }
         }
     }
-    LaunchedEffect(toast) { if (toast != null) { delay(2_200); toast = null } }
-    BackHandler(panel != null) { panel = null }
-
-    BoxWithConstraints(Modifier.fillMaxSize().background(Haven.PaperDeep)) {
-        val wide = maxWidth > maxHeight
-        val panelHeight = maxHeight * 0.56f
-
-        Crossfade(habitat, Modifier.fillMaxSize(), tween(700), label = "habitat") { shown ->
-            HavenScene(
-                shown, HavenEconomy.restoration(state, shown), wildlife, scene,
-                onCollect = { chain, golden ->
-                    audio?.play(if (golden) Sfx.GOLD else Sfx.LIGHT, 0.7f, 1f + min(chain - 1, 12) * 0.06f)
-                    audio?.buzz(view, golden)
-                    viewModel.collectLight(chain, golden)
-                },
-                onButterfly = { viewModel.catchFlutter(); audio?.play(Sfx.FLUTTER); audio?.buzz(view, true) },
-                onGreet = { audio?.play(Sfx.SUPPORT, 0.5f, 1.25f) },
-                onAnimal = { selected = it; panel = Panel.ANIMALS; audio?.play(Sfx.TAP, 0.6f) },
-                modifier = Modifier.fillMaxSize(),
-            )
+    // 차례가 된 연출을 튼다.
+    LaunchedEffect(moment) {
+        if (moment == null || moment is Moment.Away) return@LaunchedEffect
+        sheet = null; beside = null; vm.keepCompany(null); note = null; step = -1
+        while (!world.ready) delay(50)
+        world.sync(Outlooks.of(vm.state.value ?: return@LaunchedEffect), false)
+        when (moment) {
+            Moment.Intro -> world.play(Reel.INTRO); Moment.Welcome -> world.play(Reel.WELCOME); Moment.Finale -> { audio?.play(Sfx.MILESTONE); world.play(Reel.FINALE) }
+            is Moment.Joined -> { audio?.play(Sfx.JOIN); world.play(Reel.RESCUE, moment.animalId) }
+            is Moment.Released -> { audio?.play(Sfx.RELEASE); world.play(Reel.RELEASE, moment.animalId) }
+            is Moment.Opened -> { audio?.play(Sfx.MILESTONE); world.play(Reel.OPEN, moment.habitat.id) }
+            is Moment.News -> { audio?.play(Sfx.JOIN, 0.8f); world.play(Reel.FAMILY, moment.animalId) }
+            is Moment.Away -> Unit
         }
-        Box(Modifier.fillMaxWidth().height(190.dp).background(Brush.verticalGradient(listOf(Haven.Paper.copy(alpha = 0.75f), Color.Transparent))))
-
-        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TopBar(points, rate, flutterUntil, viewModel::now) { open(Panel.SETTINGS) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GoalChip(state, Modifier.weight(1f)) { viewModel.claimGoal() }
-                    if (DailyBonusRules.isEligible(state.lastDailyBonusClaimedAtMillis, viewModel.now())) {
-                        Box(
-                            Modifier.size(52.dp).paper(16.dp).clickable { viewModel.claimDaily() }.semantics { contentDescription = "오늘의 바구니 받기" }.testTag("daily"),
-                            contentAlignment = Alignment.Center,
-                        ) { Art(R.drawable.wh_icon_flowers, 42.dp) }
-                    }
-                }
-                if (state.unlockedHabitatIds.size > 1) HabitatTabs(state, habitat) { habitat = it; audio?.play(Sfx.TAP, 0.6f) }
+    }
+    LaunchedEffect(Unit) {
+        vm.beats.collect { b ->
+            when (b) {
+                is Beat.Built -> { audio?.play(if (b.milestone) Sfx.MILESTONE else Sfx.BUILD); audio?.buzz(view, b.milestone); world.gust(); if (b.milestone) note = t("${b.facility.title} 생산이 두 배가 됐어요", "${b.facility.titleEn} now makes twice as much") }
+                Beat.Supported -> { audio?.play(Sfx.SUPPORT); audio?.buzz(view) }
+                Beat.SanctuaryBuilt -> { audio?.play(Sfx.BUILD); world.gust() }
+                is Beat.TracesFound -> { audio?.play(Sfx.TRACE); note = t("흔적을 ${b.count}개 찾았어요", if (b.count == 1) "Found 1 track" else "Found ${b.count} tracks") }
+                is Beat.GoalClaimed -> { audio?.play(Sfx.GOLD); note = t("목표 보상 +${t.points(b.reward)}", "Goal reward +${t.points(b.reward)}") }
+                is Beat.DailyClaimed -> { audio?.play(Sfx.AWAY); note = t("오늘의 보호 활동 +${t.points(b.reward)}", "Today's rounds +${t.points(b.reward)}") }
+                is Beat.AwayDoubled -> { audio?.play(Sfx.GOLD); note = "+${t.points(b.reward)}" }
+                is Beat.SightKept -> { audio?.play(Sfx.SHUTTER); audio?.buzz(view); note = t("기록했어요 · ${b.sight.ko}", "Noted · ${b.sight.en}") }
             }
-            ChainCounter(scene, Modifier.align(Alignment.CenterEnd).padding(end = 18.dp))
-            if (state.lightsCollected < 5 && panel == null && moments.isEmpty()) {
-                Text(
-                    "떠다니는 빛을 손가락으로 훑어 모으세요",
-                    Modifier.align(Alignment.Center).padding(bottom = 60.dp).background(Haven.Ink.copy(alpha = 0.72f), RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 10.dp),
-                    color = Color.White, style = MaterialTheme.typography.labelLarge,
+        }
+    }
+    // 눈이 머무는 곳의 소리를 들려준다.
+    LaunchedEffect(audio) {
+        while (audio != null) {
+            delay(150); val g = world.glance ?: continue; val wide = Outlooks.of(current).grow; val life = com.jeiel85.wildhavenidle.world.Region.life(wide, g.x)
+            audio.listen(life.coerceIn(0.12f, 1f) * (if (g.x < -24f) 1f else 0.6f), g.night, life.coerceIn(0.1f, 1f))
+        }
+    }
+    LaunchedEffect(note) { if (note != null) { delay(2_600); note = null } }
+    LaunchedEffect(rises.isNotEmpty()) { var last = 0L; while (rises.isNotEmpty()) withFrameNanos { f -> val dt = if (last == 0L) 0.016f else (f - last) / 1e9f; last = f; rises.forEach { it.age += dt }; rises.removeAll { it.age > RISE } } }
+    BackHandler(sheet != null || beside != null) { if (sheet != null) sheet = null else sitWith(null) }
+
+    Box(Modifier.fillMaxSize()) {
+        Valley(world, Modifier.fillMaxSize())
+        val chores = remember(state, now) { Chores(state, now) }
+        if (!film && sheet != Sheet.BOOK && sheet != Sheet.SETTINGS) Marks(world, state, now)
+        Rises(rises)
+        AnimatedVisibility(!film && sheet != Sheet.BOOK && sheet != Sheet.SETTINGS, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) {
+            Crown(state, state.carePoint + pending, if (now < flutter) flutter - now else 0L, now, beside != null, { sheet = Sheet.SETTINGS }, { sitWith(null) }, vm::claimDaily)
+        }
+        val open = if (film || moment is Moment.Away) null else sheet
+        AnimatedVisibility(!film && moment == null && sheet == null && beside == null, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+            Dock(state, chores, now, vm::claimGoal) { audio?.play(Sfx.TAP, 0.6f); sheet = it }
+        }
+        AnimatedVisibility(!film && moment == null && beside != null && sheet == null, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+            val id = remember { mutableStateOf(beside ?: "") }; beside?.let { id.value = it }
+            if (id.value.isNotEmpty() && state.protectedAnimals.any { it.animalId == id.value }) Beside(vm, world, state, id.value, now, files)
+        }
+        AnimatedVisibility(open == Sheet.CARE || open == Sheet.LAND || open == Sheet.TRAILS, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+            val last = remember { mutableStateOf(open ?: Sheet.CARE) }; if (open == Sheet.CARE || open == Sheet.LAND || open == Sheet.TRAILS) last.value = open
+            when (last.value) {
+                Sheet.LAND -> LandSheet(vm, world, state) { sheet = null }
+                Sheet.TRAILS -> TrailSheet(vm, state, now) { sheet = null }
+                else -> CareSheet(vm, state, now, { sitWith(it) }) { sheet = null }
+            }
+        }
+        AnimatedVisibility(open == Sheet.BOOK, enter = fadeIn(), exit = fadeOut()) { Notebook(state, now, files, page, { sitWith(it) }) { sheet = null } }
+        AnimatedVisibility(open == Sheet.SETTINGS, enter = fadeIn(), exit = fadeOut()) { Settings({ sheet = null; vm.reset() }) { sheet = null } }
+        AnimatedVisibility(moment is Moment.Away, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) { (moment as? Moment.Away)?.let { Returned(vm, it, chores, state) } }
+        if (film) FilmWords(moment!!, step, state, { world.skip() })
+        AnimatedVisibility(note != null, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) { val last = remember { mutableStateOf("") }; note?.let { last.value = it }; Whisper(last.value) }
+    }
+}
+
+private const val RISE = 1.15f
+
+/** 손짓을 골짜기로 보낸다. 밀면 둘러보고, 벌리면 다가가고, 누르면 바람이 인다. */
+@Composable
+private fun Valley(world: World, modifier: Modifier) {
+    val t = LocalTongue.current
+    Box(modifier.testTag("valley").semantics { contentDescription = t("골짜기. 밀어서 둘러보고, 동물을 누르면 곁으로 가요", "The valley. Drag to look around, tap an animal to sit with it") }.pointerInput(world) {
+        awaitEachGesture {
+            val first = awaitFirstDown(); val w = size.width.toFloat(); val h = size.height.toFloat(); val speed = VelocityTracker(); speed.addPosition(first.uptimeMillis, first.position)
+            var moved = false; var pinched = false; var far = Offset.Zero
+            while (true) {
+                val e = awaitPointerEvent(); val down = e.changes.filter { it.pressed }
+                if (down.size > 1) { val z = e.calculateZoom(); pinched = true; if (z != 1f) world.pinch(z); e.changes.forEach { it.consume() }; continue }
+                val c = e.changes.firstOrNull { it.id == first.id } ?: break
+                if (!c.pressed) { if (!moved && !pinched && c.uptimeMillis - first.uptimeMillis < 350) world.tap(c.position.x / w, c.position.y / h) else if (moved && !pinched) { val v = speed.calculateVelocity(); world.release(v.x / w, v.y / h) }; break }
+                if (c.positionChanged() && !pinched) {
+                    val d = c.position - c.previousPosition; far += d; speed.addPosition(c.uptimeMillis, c.position)
+                    if (moved || far.getDistance() > viewConfiguration.touchSlop) { moved = true; world.drag(d.x / w, d.y / h, c.position.x / w, c.position.y / h) }
+                    c.consume()
+                }
+            }
+        }
+    })
+}
+
+/** 돌볼 수 있는 동물과 소식이 있는 동물 머리 위의 표시. */
+@Composable
+private fun Marks(world: World, state: GameState, now: Long) {
+    val kinds = remember(state, now) {
+        state.protectedAnimals.associate { a ->
+            a.animalId to when {
+                a.returnedToWildAt != null -> if (Families.next(state, a.animalId, HavenHomes.of(a.animalId), now)?.ready == true) 3 else 0
+                a.recoveryStage >= Recovery.FULL -> 2
+                Recovery.ready(a, now) > 0 && state.carePoint >= careCost(a.animalId, a.recoveryStage) -> 1
+                else -> 0
+            }
+        }
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val g = world.glance ?: return@Canvas; val beat = System.nanoTime() / 1_000_000 % 100_000 / 1000f
+        for (m in g.marks) {
+            if (m.id == g.watched) continue
+            val k = kinds[m.id] ?: 0; if (k == 0) continue
+            val c = Offset(m.x * size.width, m.y * size.height - 15.dp.toPx() - sin(beat * 2.4f + m.x * 9f) * 2.5.dp.toPx()); val r = 12.dp.toPx(); val color = if (k == 3) Tint.Water else Tint.Seed
+            val drop = Path().apply { moveTo(c.x, c.y + r * 1.55f); cubicTo(c.x - r * 1.5f, c.y + r * 0.2f, c.x - r, c.y - r, c.x, c.y - r); cubicTo(c.x + r, c.y - r, c.x + r * 1.5f, c.y + r * 0.2f, c.x, c.y + r * 1.55f); close() }
+            drawPath(drop, Tint.Deep.copy(alpha = 0.55f), style = Stroke(3.dp.toPx())); drawPath(drop, color)
+            when (k) { 1 -> drawPath(Path().apply { moveTo(c.x - r * .42f, c.y + r * .35f); cubicTo(c.x - r * .5f, c.y - r * .55f, c.x + r * .1f, c.y - r * .6f, c.x + r * .5f, c.y - r * .5f); cubicTo(c.x + r * .55f, c.y + r * .2f, c.x + r * .05f, c.y + r * .6f, c.x - r * .42f, c.y + r * .35f); close() }, Tint.Deep); 2 -> { drawCircle(Tint.Deep, r * .5f, c); drawCircle(color, r * .2f, c) }; else -> for (i in -1..1) drawCircle(Tint.Deep, r * .15f, c + Offset(i * r * .42f, 0f)) }
+        }
+    }
+}
+
+@Composable
+private fun Rises(list: List<Rise>) {
+    val measure = rememberTextMeasurer(24); val family = remember { FontFamily(Font(R.font.title)) }
+    Canvas(Modifier.fillMaxSize()) {
+        list.forEach { r ->
+            val k = r.age / RISE; val layout = measure.measure(r.text, TextStyle(color = if (r.gold) Tint.Seed else Tint.Mist, fontSize = if (r.gold) 24.sp else 17.sp, fontFamily = family, shadow = Shadow(Tint.Deep, Offset.Zero, 9f)), softWrap = false, maxLines = 1)
+            val x = (r.x * size.width - layout.size.width / 2f).coerceIn(4f, (size.width - layout.size.width - 4f).coerceAtLeast(4f)); val at = Offset(x, r.y * size.height - layout.size.height - k * 54.dp.toPx())
+            val a = (1f - (k - 0.55f).coerceAtLeast(0f) / 0.45f).coerceIn(0f, 1f); drawText(layout, topLeft = at, alpha = a); drawText(layout, topLeft = at, alpha = a)
+        }
+    }
+}
+
+/** 위쪽 그늘: 보호 포인트와 초당 생산. */
+@Composable
+private fun Crown(state: GameState, points: Double, flutter: Long, now: Long, watching: Boolean, onSettings: () -> Unit, onLeave: () -> Unit, onDaily: () -> Unit) {
+    val t = LocalTongue.current; val rate = HavenEconomy.production(state)
+    Box(Modifier.fillMaxWidth().canopy().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(start = 18.dp, end = 12.dp, top = 6.dp, bottom = 40.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (watching) Knob(t("골짜기로 돌아가기", "Back to the valley"), onLeave, Modifier.padding(end = 10.dp).testTag("leave"), draw = Glyph.back)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("points")) {
+                Txt(t.points(points), size = 30.sp, voice = Voice.TITLE, lines = 1)
+                Txt(
+                    if (flutter > 0) t("초당 +${t.rate(rate * HavenEconomy.FLUTTER_MULTIPLIER)} · 나비 ${flutter / 1000 + 1}초", "+${t.rate(rate * HavenEconomy.FLUTTER_MULTIPLIER)}/s · butterfly ${flutter / 1000 + 1}s") else t("초당 +${t.rate(rate)}", "+${t.rate(rate)}/s"),
+                    size = 14.sp, color = if (flutter > 0) Tint.Seed else Tint.Haze, lines = 1,
                 )
             }
+            if (!watching && DailyBonusRules.isEligible(state.lastDailyBonusClaimedAtMillis, now) && state.lightsCollected >= 5)
+                LeafButton(onDaily, Modifier.padding(end = 8.dp).widthIn(max = 170.dp).testTag("daily"), Tone.SEED) { Txt(t("오늘의 활동", "Today's rounds"), size = 14.sp, color = it, voice = Voice.BOLD, align = TextAlign.Center) }
+            if (!watching) Knob(t("설정", "Settings"), onSettings, Modifier.testTag("settings"), draw = Glyph.settings)
         }
+    }
+}
 
-        val shape = if (wide) RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp) else RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-        AnimatedVisibility(
-            panel != null,
-            Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter),
-            enter = (if (wide) slideInHorizontally { it } else slideInVertically { it }) + fadeIn(),
-            exit = (if (wide) slideOutHorizontally { it } else slideOutVertically { it }) + fadeOut(),
-        ) {
-            // 닫히는 동안에도 마지막 내용을 그대로 보여 준다.
-            var last by remember { mutableStateOf(panel ?: Panel.TEND) }
-            panel?.let { last = it }
-            Column(
-                (if (wide) Modifier.width(400.dp).fillMaxHeight() else Modifier.widthIn(max = 620.dp).fillMaxWidth().height(panelHeight + 84.dp))
-                    .clip(shape).background(Haven.Paper).border(1.dp, Haven.Line, shape)
-                    .clickable(remember { MutableInteractionSource() }, null) {}
-                    .then(if (wide) Modifier.safeDrawingPadding() else Modifier.navigationBarsPadding().padding(bottom = 76.dp)),
-            ) {
-                Box(Modifier.fillMaxWidth().height(24.dp).clickable(onClickLabel = "닫기") { panel = null }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(44.dp, 4.dp).background(Haven.Line, RoundedCornerShape(50)))
-                }
-                when (last) {
-                    Panel.TEND -> TendPanel(state, habitat, points, viewModel::upgrade, viewModel::upgradeSanctuary)
-                    Panel.ANIMALS -> AnimalsPanel(wildlife, state.traces, points, selected, { selected = it }, viewModel::support) { panel = null; viewModel.release(it) }
-                    Panel.TRAILS -> TrailsPanel(state, points, viewModel::now, viewModel::explore, viewModel::shortenExpedition, viewModel::finishExpedition) { panel = null; viewModel.openHabitat(it) }
-                    Panel.SETTINGS -> SettingsPanel { panel = null; habitat = Habitat.FOREST; viewModel.reset() }
-                }
+/** 아래쪽 그늘: 지금의 목표와 네 갈래 길. */
+@Composable
+private fun Dock(state: GameState, chores: Chores, now: Long, onGoal: () -> Unit, open: (Sheet) -> Unit) {
+    val t = LocalTongue.current
+    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().understory().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp)) {
+        Goals.current(state)?.let { g ->
+            val met = g.isMet(state); val part = (g.progress(state) / g.target).toFloat()
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("goal"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Txt(t(g.text, g.textEn), voice = Voice.BOLD, lines = 2); Flow(part, color = if (met) Tint.Seed else Tint.Leaf) }
+                if (met) LeafButton(onGoal, Modifier.testTag("claim"), Tone.SEED) { Txt(t("받기", "Claim"), color = it, voice = Voice.BOLD) }
+                else Txt("${t.points(minOf(g.progress(state), g.target))} / ${t.points(g.target)}", size = 14.sp, color = Tint.Haze)
             }
         }
-
-        BottomBar(state, panel, wildlife, viewModel.now(), Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter).navigationBarsPadding().padding(10.dp)) { open(it) }
-
-        AnimatedVisibility(toast != null, Modifier.align(Alignment.Center).padding(bottom = 220.dp), enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
-            var last by remember { mutableStateOf("") }
-            toast?.let { last = it }
-            Text(last, Modifier.background(Haven.MossDeep.copy(alpha = 0.94f), RoundedCornerShape(50)).padding(horizontal = 22.dp, vertical = 12.dp), color = Color.White, style = MaterialTheme.typography.titleMedium)
-        }
-
-        moments.firstOrNull()?.let { moment ->
-            LaunchedEffect(moment) {
-                if (moment is Moment.Opened) habitat = moment.habitat
-                audio?.play(when (moment) { is Moment.Away -> Sfx.AWAY; is Moment.Released -> Sfx.RELEASE; else -> Sfx.JOIN })
-                audio?.buzz(view, true)
-            }
-            MomentView(moment, wildlife, viewModel::doubleAway, viewModel::dismissMoment)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            val next = state.protectedAnimals.filter { it.returnedToWildAt == null }.minByOrNull { Recovery.wait(it, now) }?.animalId ?: state.protectedAnimals.lastOrNull()?.animalId ?: "rabbit_001"
+            val signal = Trails.open(state).firstOrNull()?.animalId; val build = Facility.entries.filter { it.habitat.id in state.unlockedHabitatIds }.maxByOrNull { (state.facilities[it.id] ?: 0) * 1000 + it.ordinal } ?: Facility.SHRUB
+            Way(t("돌봄", "Care"), faceOf(next), chores.care + chores.news, "care", Modifier.weight(1f)) { open(Sheet.CARE) }
+            Way(t("가꾸기", "Restore"), placeOf(build), chores.land, "land", Modifier.weight(1f)) { open(Sheet.LAND) }
+            Way(t("흔적", "Tracks"), faceOf(signal ?: next), if (signal == null) 0 else chores.trails, "trails", Modifier.weight(1f), unmet = signal != null) { open(Sheet.TRAILS) }
+            Way(t("도감", "Field guide"), faceOf(state.protectedAnimals.lastOrNull { a -> state.sights.any { it.startsWith(a.animalId) } }?.animalId ?: "rabbit_001"), 0, "book", Modifier.weight(1f)) { open(Sheet.BOOK) }
         }
     }
 }
 
 @Composable
-private fun TopBar(points: Double, rate: Double, flutterUntil: Long, now: () -> Long, onSettings: () -> Unit) {
-    val target by rememberUpdatedState(points)
-    var shown by remember { mutableDoubleStateOf(points) }
-    var left by remember { mutableDoubleStateOf(0.0) }
-    val until by rememberUpdatedState(flutterUntil)
-    LaunchedEffect(Unit) {
-        while (true) withFrameNanos {
-            // 숫자가 뚝뚝 끊기지 않고 굴러 오르게 한다.
-            val gap = target - shown
-            shown = if (abs(gap) < 0.5) target else shown + gap * 0.14
-            left = ((until - now()) / 1_000.0).coerceAtLeast(0.0)
-        }
-    }
-    val boost = if (left > 0) HavenEconomy.FLUTTER_MULTIPLIER else 1.0
-    Row(Modifier.fillMaxWidth().paper(20.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Art(R.drawable.wh_icon_care, 42.dp)
-        Column(Modifier.weight(1f)) {
-            Text(NumberFormatter.points(shown), Modifier.testTag("points"), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-            Label(
-                "초당 +${NumberFormatter.rate(rate * boost)}" + if (left > 0) " · 나비 ×5 ${left.toInt() + 1}초" else "",
-                color = if (left > 0) Haven.Ochre else Haven.Moss,
-            )
-        }
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onSettings).semantics { contentDescription = "설정" }.testTag("settings"), contentAlignment = Alignment.Center) {
-            Art(R.drawable.wh_icon_settings, 34.dp)
-        }
+private fun Way(label: String, picture: Int, count: Int, tag: String, modifier: Modifier, unmet: Boolean = false, onClick: () -> Unit) {
+    Column(modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp).testTag("way_$tag"), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
+        Box { Vignette(picture, 58.dp, unmet = unmet); Badge(count) }
+        Txt(label, size = 14.sp, voice = Voice.BOLD, align = TextAlign.Center, lines = 2)
     }
 }
 
+/** 잠깐 스쳐 가는 한 줄. */
 @Composable
-private fun GoalChip(state: GameState, modifier: Modifier, onClaim: () -> Unit) {
-    val goal = Goals.current(state)
-    if (goal == null) { Spacer(modifier); return }
-    val met = goal.isMet(state)
-    val value = goal.progress(state)
-    Row(
-        modifier.height(52.dp).paper(16.dp).then(if (met) Modifier.background(Haven.Gold.copy(alpha = 0.55f)) else Modifier)
-            .clickable(enabled = met, onClick = onClaim).padding(horizontal = 10.dp).testTag("goal"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Art(R.drawable.wh_icon_acorn, 32.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(goal.text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            if (!met) Meter((value / goal.target).toFloat(), Modifier.fillMaxWidth().height(7.dp), Haven.Gold)
-        }
-        Text(if (met) "받기" else "${value.toLong()}/${goal.target.toLong()}", color = if (met) Haven.Ink else Haven.InkSoft, style = MaterialTheme.typography.labelLarge)
+private fun BoxScope.Whisper(text: String) {
+    Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 92.dp, start = 24.dp, end = 24.dp).widthIn(max = 420.dp).background(Tint.Deep.copy(alpha = 0.90f), LeafShape).padding(horizontal = 22.dp, vertical = 11.dp).testTag("note")) { Txt(text, voice = Voice.BOLD, align = TextAlign.Center) }
+}
+
+/** 다녀온 동안 모인 것과 기다리는 일. */
+@Composable
+private fun Returned(vm: HavenViewModel, away: Moment.Away, chores: Chores, state: GameState) {
+    val t = LocalTongue.current; val audio = LocalAudio.current; LaunchedEffect(Unit) { audio?.play(Sfx.AWAY) }
+    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().understory(seed = 5).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 24.dp, end = 24.dp, top = 44.dp, bottom = 18.dp).testTag("away"), Arrangement.spacedBy(6.dp)) {
+        val limit = BalanceCalculator.offlineLimitMillis(state.sanctuaryLevel)
+        Txt(t("${t.span(away.millis)} 만에 돌아왔어요", "Back after ${t.span(away.millis)}"), color = Tint.Haze)
+        Txt("+${t.points(away.points)}", size = 40.sp, color = Tint.Seed, voice = Voice.TITLE)
+        if (away.millis > limit) Txt(t("자리를 비운 동안은 ${t.span(limit)}까지 모여요", "Points gather for up to ${t.span(limit)} while away"), size = 14.sp, color = Tint.Haze)
+        val waits = listOfNotNull(
+            if (chores.care > 0) t("돌볼 수 있는 동물 ${chores.care}마리", if (chores.care == 1) "1 animal ready for care" else "${chores.care} animals ready for care") else null,
+            if (chores.news > 0) t("야생에서 온 소식 ${chores.news}개", if (chores.news == 1) "1 piece of news from the wild" else "${chores.news} pieces of news from the wild") else null,
+            if (state.expeditions.any { vm.now() >= it.endsAt }) t("찾아 놓은 흔적", "Tracks waiting to be seen") else null,
+        )
+        waits.forEach { Txt("·  $it", Modifier.padding(top = 2.dp), voice = Voice.BOLD) }
+        LeafButton(vm::dismissMoment, Modifier.padding(top = 12.dp).fillMaxWidth().testTag("away_ok")) { Txt(t("받기", "Collect"), color = it, voice = Voice.BOLD, size = 17.sp) }
+        ExtraButton(t("한 번 더 받기", "Collect once more"), "away_double") { vm.doubleAway() }
     }
 }
 
+/** 연출 위에 얹는 글. */
 @Composable
-private fun HabitatTabs(state: GameState, current: Habitat, onSelect: (Habitat) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Habitat.entries.filter { it.id in state.unlockedHabitatIds }.forEach { h ->
-            val on = h == current
-            Row(
-                Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(if (on) Haven.Moss else Haven.Paper.copy(alpha = 0.92f))
-                    .border(1.dp, if (on) Haven.MossDeep else Haven.Line, RoundedCornerShape(50)).clickable { onSelect(h) }.padding(start = 8.dp, end = 14.dp).testTag("habitat_${h.id}"),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Art(HavenArt.icon(h), 26.dp)
-                Text(h.title, color = if (on) Color.White else Haven.Ink, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChainCounter(scene: SceneState, modifier: Modifier) {
-    val chain = scene.chain
-    if (chain < 3) return
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(chain) { pop.snapTo(1.3f); pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) }
-    Column(modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }, horizontalAlignment = Alignment.End) {
-        val shadow = Shadow(Haven.Ink, Offset(0f, 3f), 10f)
-        Text("$chain", color = Haven.Gold, style = MaterialTheme.typography.displaySmall.copy(shadow = shadow))
-        Text("이어 모으기 ×%.1f".format(HavenEconomy.chainMultiplier(chain)), color = Color.White, style = MaterialTheme.typography.labelLarge.copy(shadow = shadow))
-    }
-}
-
-@Composable
-private fun BottomBar(state: GameState, open: Panel?, wildlife: List<WildlifeSubject>, now: Long, modifier: Modifier, onOpen: (Panel) -> Unit) {
-    Row(modifier.widthIn(max = 460.dp).fillMaxWidth().paper(24.dp, 8.dp).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(Panel.TEND, Panel.ANIMALS, Panel.TRAILS).forEach { p ->
-            val on = open == p
-            val dot = when (p) {
-                Panel.ANIMALS -> wildlife.any { it.currentStage == RecoveryStage.READY_TO_RETURN }
-                Panel.TRAILS -> state.expedition?.let { now >= it.endsAt } ?: false
-                else -> false
-            }
-            Box(
-                Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0xFFDDE8C6) else Color.Transparent)
-                    .clickable { onOpen(p) }.testTag("nav_${p.name.lowercase()}"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Art(p.icon, 36.dp)
-                    Text(p.title, color = if (on) Haven.MossDeep else Haven.Ink, style = MaterialTheme.typography.labelMedium)
-                }
-                if (dot) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(12.dp).background(Haven.Gold, RoundedCornerShape(50)).border(1.dp, Haven.Ochre, RoundedCornerShape(50)))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MomentView(moment: Moment, wildlife: List<WildlifeSubject>, onDouble: () -> Unit, onClose: () -> Unit) {
-    val rise = remember(moment) { Animatable(0f) }
-    val walk = remember(moment) { Animatable(0f) }
-    LaunchedEffect(moment) {
-        launch { rise.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
-        if (moment is Moment.Released) { delay(500); walk.animateTo(1f, tween(3_200, easing = FastOutSlowInEasing)) }
-    }
-    fun animal(id: String) = wildlife.firstOrNull { it.id == id }
-    Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = rise.value }.background(Haven.Ink.copy(alpha = 0.72f)).clickable(remember { MutableInteractionSource() }, null) {}.testTag("moment"),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (moment is Moment.Released) {
-            Image(painterResource(HavenArt.scenes(HavenArt.poses.getValue(moment.animalId).habitat).last()), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Haven.Light.copy(alpha = 0.35f), Color.Transparent, Haven.Ink.copy(alpha = 0.8f)))))
-            // 앞에서 뒤로 걸어 들어가며 작아진다.
-            animal(moment.animalId)?.let {
-                AnimalArt(it.copy(isDiscovered = true), 230.dp, Modifier.graphicsLayer {
-                    val s = 1f - 0.72f * walk.value
-                    scaleX = s; scaleY = s
-                    translationY = (170.dp * (1f - walk.value) - 20.dp).toPx() + -abs(kotlin.math.sin(walk.value * 22f)) * 8.dp.toPx() * s
-                    alpha = 1f - 0.35f * walk.value
-                })
-            }
-        } else {
-            Rays(rise.value)
-        }
-        Column(
-            Modifier.then(if (moment is Moment.Released) Modifier.align(Alignment.BottomCenter) else Modifier).safeDrawingPadding().padding(22.dp).widthIn(max = 380.dp).fillMaxWidth()
-                .graphicsLayer { translationY = (1f - rise.value) * 60.dp.toPx() }.paper(26.dp, 12.dp).padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+private fun BoxScope.FilmWords(moment: Moment, step: Int, state: GameState, onSkip: () -> Unit) {
+    val t = LocalTongue.current; val ended = when (moment) { Moment.Intro -> 7; Moment.Welcome -> 2; is Moment.Joined -> 2; is Moment.Released -> 9; is Moment.Opened -> 4; is Moment.News -> 0; Moment.Finale -> 3; is Moment.Away -> 0 }
+    AnimatedVisibility(step >= ended, Modifier.align(Alignment.BottomCenter), fadeIn(tween(700)), fadeOut()) {
+        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().understory(seed = 11).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 24.dp, end = 24.dp, top = 42.dp, bottom = 18.dp).testTag("film"), Arrangement.spacedBy(6.dp)) {
+            val name = when (moment) { is Moment.Joined -> moment.animalId; is Moment.Released -> moment.animalId; is Moment.News -> moment.animalId; else -> null }?.let { definitionOf(it) }
+            @Composable fun Small(x: String) = Txt(x, color = Tint.Seed, voice = Voice.BOLD)
+            @Composable fun Big(x: String) = Txt(x, size = 34.sp, voice = Voice.TITLE)
+            @Composable fun More(x: String) = Txt(x, size = 16.sp, color = Tint.Haze)
             when (moment) {
-                is Moment.Away -> {
-                    Art(R.drawable.wh_icon_night, 110.dp)
-                    Text("${clockText(moment.millis / 1_000)} 만에 돌아왔습니다", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                    Text("+${NumberFormatter.points(moment.points)}", color = Haven.Moss, style = MaterialTheme.typography.displaySmall)
-                    Label("자리를 비운 동안 최대 8시간까지 쌓입니다")
+                Moment.Intro -> { Big(t("와일드 헤이븐", "Wild Haven")); More(t("불이 지나가고 물이 마른 골짜기예요. 다친 멧토끼 한 마리가 남아 있어요.", "A valley the fire went through and the water left. One hurt hare is still here.")) }
+                Moment.Welcome -> { Small(t("새로워진 보호구역", "Your haven, made new")); Big(t("골짜기가 살아났어요", "The valley has come alive")); More(t("모은 포인트와 가꾼 곳, 만난 동물이 그대로 있어요. 밀어서 둘러보고, 동물을 누르면 곁에 앉을 수 있어요.", "Your points, places and animals are all here. Drag to look around, and tap an animal to sit with it.")) }
+                is Moment.Joined -> { Small(t("구조했어요", "Rescued")); Big(t(name!!.nameKo, name.nameEn)); More(t(name.descriptionKo, name.descriptionEn)) }
+                is Moment.Released -> { Small(t("야생으로", "Back to the wild")); Big(t(name!!.nameKo.with("이", "가") + " 돌아갔어요", "The ${name.nameEn} is home")); More(t("보호구역 전체 생산 ${HavenEconomy.RETURN_BONUS}배", "The whole haven makes ${HavenEconomy.RETURN_BONUS}x as much")) }
+                is Moment.News -> {
+                    Small(t("야생에서 온 소식", "News from the wild"))
+                    Big(when (moment.level) { 1 -> t(name!!.nameKo.with("이", "가") + " 잘 지내요", "The ${name.nameEn} is doing well"); 2 -> t("짝을 만났어요", "It has found a mate"); else -> t("새끼가 태어났어요", "A young one was born") })
+                    More(t("보호구역 전체 생산 ${Families.FAMILY_BONUS}배", "The whole haven makes ${Families.FAMILY_BONUS}x as much"))
                 }
-                is Moment.Joined -> animal(moment.animalId)?.let {
-                    Label("새로 구조한 동물", color = Haven.Ochre)
-                    AnimalArt(it.copy(isDiscovered = true), 190.dp)
-                    Text(it.name, style = MaterialTheme.typography.displaySmall)
-                    Text(it.rescueStory, color = Haven.InkSoft, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-                }
-                is Moment.Released -> {
-                    val name = AnimalDefinitions.mvpAnimals.first { it.id == moment.animalId }.nameKo
-                    Text(name, style = MaterialTheme.typography.displaySmall)
-                    Text("야생으로 돌아갔습니다", style = MaterialTheme.typography.titleMedium)
-                    Text("전체 생산 ×${HavenEconomy.RETURN_BONUS}", color = Haven.Ochre, style = MaterialTheme.typography.titleLarge)
-                }
-                is Moment.Opened -> {
-                    Image(painterResource(HavenArt.scenes(moment.habitat).first()), null, Modifier.fillMaxWidth().height(220.dp).clip(CardShape), contentScale = ContentScale.Crop)
-                    Text("${moment.habitat.title} 서식지", style = MaterialTheme.typography.displaySmall)
-                    Text("새 시설과 새 구조 신호가 열렸습니다", color = Haven.InkSoft, style = MaterialTheme.typography.bodyLarge)
-                }
+                is Moment.Opened -> { Small(t("새 서식지", "A new habitat")); Big(t(moment.habitat.title.with("이", "가") + " 열렸어요", "The ${moment.habitat.titleEn} is open")); More(t("새로운 구조 신호가 잡혀요. 마른 땅을 가꾸면 물이 돌아와요.", "New rescue signals are coming in. Restore the dry land and the water returns.")) }
+                Moment.Finale -> { Small(t("열일곱 마리 모두 야생으로", "All seventeen are home")); Big(t("골짜기가 제 모습을 찾았어요", "The valley is itself again")); More(t("모은 씨앗 ${t.points(state.lightsCollected.toDouble())}개, 관찰 기록 ${state.sights.size}개. 돌아간 동물의 소식은 계속 와요.", "${t.points(state.lightsCollected.toDouble())} seeds gathered, ${state.sights.size} field notes. News from the wild keeps coming.")) }
+                is Moment.Away -> Unit
             }
-            if (moment is Moment.Away) ExtraButton("한 번 더 받기", "extra_away", onDouble)
-            HavenButton(onClose, Modifier.fillMaxWidth().testTag("moment_close"), Tone.GOLD) { Text(if (moment is Moment.Away) "받기" else "확인") }
+            LeafButton(onSkip, Modifier.padding(top = 12.dp).fillMaxWidth().testTag("film_ok")) { Txt(if (moment == Moment.Intro) t("시작하기", "Begin") else if (moment is Moment.Joined) t("곁으로 가기", "Sit with it") else t("계속", "Continue"), size = 17.sp, color = it, voice = Voice.BOLD) }
         }
     }
-}
-
-@Composable
-private fun Rays(progress: Float) {
-    Canvas(Modifier.fillMaxSize()) {
-        val c = center
-        val r = size.maxDimension
-        drawCircle(Brush.radialGradient(listOf(Haven.Light.copy(alpha = 0.75f * progress), Haven.Gold.copy(alpha = 0.18f * progress), Color.Transparent), c, r * 0.55f), r * 0.55f, c)
-    }
+    if (step in 0 until ended) Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp).clickable(role = Role.Button, onClick = onSkip).background(Tint.Deep.copy(alpha = 0.80f), LeafShape).padding(horizontal = 18.dp, vertical = 13.dp).testTag("film_skip")) { Txt(t("건너뛰기", "Skip"), size = 14.sp) }
 }

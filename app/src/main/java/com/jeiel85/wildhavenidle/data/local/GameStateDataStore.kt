@@ -59,7 +59,12 @@ class GameStateDataStore(
             preferences[Keys.onboardingCompleted] = gameState.onboardingCompleted
             preferences[Keys.facilities] = encodeCounts(gameState.facilities)
             preferences[Keys.traces] = encodeCounts(gameState.traces)
-            preferences[Keys.expedition] = gameState.expedition?.let { "${it.animalId}:${it.careful}:${it.endsAt}" }.orEmpty()
+            preferences[Keys.expeditions] = encodeExpeditions(gameState.expeditions)
+            // 0.8.0이 읽던 자리에는 첫 탐사를 남긴다.
+            preferences[Keys.expedition] = encodeExpeditions(gameState.expeditions.take(1))
+            preferences[Keys.sights] = gameState.sights.joinToString(LIST_SEPARATOR)
+            preferences[Keys.families] = encodeCounts(gameState.families)
+            preferences[Keys.valleySeen] = gameState.valleySeen
             preferences[Keys.goalIndex] = gameState.goalIndex
             preferences[Keys.lightsCollected] = gameState.lightsCollected
             val claimedAt = gameState.lastDailyBonusClaimedAtMillis
@@ -96,9 +101,13 @@ class GameStateDataStore(
             lastDailyBonusClaimedAtMillis = lastDailyBonus,
             facilities = decodeCounts(this[Keys.facilities]),
             traces = decodeCounts(this[Keys.traces]),
-            expedition = decodeExpedition(this[Keys.expedition]),
+            // 0.8.0까지는 탐사가 하나뿐이었다. 새 자리가 없으면 그 하나를 이어받는다.
+            expeditions = decodeExpeditions(this[Keys.expeditions] ?: this[Keys.expedition]),
             goalIndex = this[Keys.goalIndex] ?: 0,
             lightsCollected = this[Keys.lightsCollected] ?: 0L,
+            sights = decodeStringSet(this[Keys.sights]),
+            families = decodeCounts(this[Keys.families]),
+            valleySeen = this[Keys.valleySeen] ?: false,
         )
     }
 
@@ -112,6 +121,10 @@ class GameStateDataStore(
         val facilities = stringPreferencesKey("facilities")
         val traces = stringPreferencesKey("traces")
         val expedition = stringPreferencesKey("expedition")
+        val expeditions = stringPreferencesKey("expeditions")
+        val sights = stringPreferencesKey("sights")
+        val families = stringPreferencesKey("families")
+        val valleySeen = booleanPreferencesKey("valley_seen")
         val goalIndex = intPreferencesKey("goal_index")
         val lightsCollected = longPreferencesKey("lights_collected")
         val carePoint = doublePreferencesKey("care_point")
@@ -134,6 +147,12 @@ internal fun decodeCounts(value: String?): Map<String, Int> =
         val count = entry.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
         entry.substringBefore(':').takeIf { it.isNotBlank() && count > 0 }?.let { it to count }
     }.toMap()
+
+internal fun encodeExpeditions(all: List<Expedition>): String =
+    all.joinToString(LIST_SEPARATOR) { "${it.animalId}:${it.careful}:${it.endsAt}" }
+
+internal fun decodeExpeditions(value: String?): List<Expedition> =
+    value.orEmpty().split(LIST_SEPARATOR).mapNotNull(::decodeExpedition).distinctBy { it.animalId }
 
 internal fun decodeExpedition(value: String?): Expedition? {
     val parts = value.orEmpty().split(':')

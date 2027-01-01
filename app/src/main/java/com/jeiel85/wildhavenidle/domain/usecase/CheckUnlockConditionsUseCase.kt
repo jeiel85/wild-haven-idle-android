@@ -23,6 +23,7 @@ class CheckUnlockConditionsUseCase {
                 }
                 is UnlockCondition.TotalProductionReached -> productionPerSecond >= condition.productionPerSecond
                 is UnlockCondition.ProtectedAnimalCountReached -> gameState.protectedAnimals.size >= condition.count
+                is UnlockCondition.ReturnedCountReached -> gameState.protectedAnimals.count { it.returnedToWildAt != null } >= condition.count
             }
         }.map { it.id }
     }

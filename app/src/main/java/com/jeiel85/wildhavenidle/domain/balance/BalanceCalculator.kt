@@ -12,6 +12,10 @@ object BalanceCalculator {
     private const val RECOVERY_GROWTH = 1.42
     private const val MAX_OFFLINE_MILLIS = 8 * 60 * 60 * 1000L
 
+    /** 자리를 비운 동안 모이는 시간. 보호구역을 다섯 번 정비할 때마다 20분씩, 12시간까지 늘어난다. */
+    fun offlineLimitMillis(sanctuaryLevel: Int): Long =
+        MAX_OFFLINE_MILLIS + ((sanctuaryLevel - 1).coerceAtLeast(0) / 5).coerceAtMost(12) * 20 * 60 * 1000L
+
     fun calculateSanctuaryProduction(level: Int): Double {
         require(level >= 1) { "Sanctuary level must be at least 1." }
         return level * 1.0

@@ -19,6 +19,7 @@ class DeskGl : Gl {
         val w = glfwCreateWindow(64, 64, "desk", 0, 0); check(w != 0L) { "창을 만들지 못했습니다" }; glfwMakeContextCurrent(w); GL.createCapabilities(); println(glGetString(GL_RENDERER))
     }
     override fun program(vertex: String, fragment: String, name: String): Int {
+        System.getenv("GLSL_DUMP")?.let { d -> File(d).mkdirs(); val n = name.replace(Regex("[^A-Za-z0-9+-]"), "_"); File(d, "$n.vert").writeText(vertex); File(d, "$n.frag").writeText(fragment) }
         fun make(type: Int, src: String): Int { val s = glCreateShader(type); glShaderSource(s, src); glCompileShader(s); if (glGetShaderi(s, GL_COMPILE_STATUS) == 0) error("$name ${if (type == GL_VERTEX_SHADER) "vert" else "frag"}\n" + glGetShaderInfoLog(s) + src.lines().withIndex().joinToString("\n") { "${it.index + 1}: ${it.value}" }.take(0)); return s }
         val p = glCreateProgram(); glAttachShader(p, make(GL_VERTEX_SHADER, vertex)); glAttachShader(p, make(GL_FRAGMENT_SHADER, fragment)); glLinkProgram(p)
         check(glGetProgrami(p, GL_LINK_STATUS) != 0) { "$name\n" + glGetProgramInfoLog(p) }; return p
