@@ -42,6 +42,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     override var glance by mutableStateOf<Glance?>(null); private set
     override var tell: (Happening) -> Unit = {}
     @Volatile override var cover = 0f
+    @Volatile override var aside = 0f
     @Volatile override var calm = false
     @Volatile override var resting = false
 
@@ -112,7 +113,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
         val v = valley ?: return@safely; if (width == 0) return@safely
         val now = System.nanoTime(); val dt = if (before == 0L) 1 / 60f else (now - before) / 1e9f; before = now
         while (true) (orders.poll() ?: break)(v)
-        v.cover = cover; v.update(dt, calm); hour = v.hour
+        v.cover = cover; v.aside = aside; v.update(dt, calm); hour = v.hour
         val looking = pace.looking; val t = System.nanoTime(); v.stage.render(v.scene, 0, width, height)
         val moved = if (looking) { gl!!.finish(); pace.took((System.nanoTime() - t) / 1e6f) } else pace.passed(dt * 1000, interval() / 1e6f)
         if (moved) { fit(); kept.edit { putInt(KEY, pace.tier) }; Log.i(TAG, "detail ${pace.tier}${if (pace.crawling) ", slow" else ""}") }

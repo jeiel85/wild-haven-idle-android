@@ -1,5 +1,7 @@
 package com.jeiel85.wildhavenidle.renew
 
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -115,9 +117,9 @@ fun HavenApp(viewModel: HavenViewModel, world: World, start: Sheet? = null, besi
     val tongue = Tongue(LocalConfiguration.current.locales[0].language == "ko")
     CompositionLocalProvider(LocalTongue provides tongue) {
         val state by viewModel.state.collectAsStateWithLifecycle()
-        Box(Modifier.fillMaxSize().background(Tint.Deep)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Tint.Deep)) {
             world.Picture(Modifier.fillMaxSize())
-            state?.let { Haven(viewModel, world, it, start, beside, page) }
+            CompositionLocalProvider(LocalSide provides (maxWidth > maxHeight && maxWidth >= 640.dp)) { state?.let { Haven(viewModel, world, it, start, beside, page) } }
             AnimatedVisibility(state == null || !world.ready, enter = fadeIn(tween(0)), exit = fadeOut(tween(900))) { Waking() }
         }
     }
@@ -138,7 +140,7 @@ private class Rise(val x: Float, val y: Float, val text: String, val gold: Boole
 
 @Composable
 private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: Sheet?, startBeside: String?, page: String?) {
-    val t = LocalTongue.current; val audio = LocalAudio.current; val view = LocalView.current; val files = LocalContext.current.filesDir
+    val t = LocalTongue.current; val side = LocalSide.current; val audio = LocalAudio.current; val view = LocalView.current; val files = LocalContext.current.filesDir
     val pending by vm.pending.collectAsStateWithLifecycle(); val moments by vm.moments.collectAsStateWithLifecycle(); val flutter by vm.flutterUntil.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(vm.now()) }; LaunchedEffect(Unit) { while (true) { delay(500); now = vm.now() } }
     var sheet by remember { mutableStateOf(start) }; var beside by remember { mutableStateOf<String?>(null) }; var step by remember { mutableIntStateOf(-1) }; var note by remember { mutableStateOf<String?>(null) }
@@ -150,9 +152,10 @@ private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: She
     LaunchedEffect(Unit) { if (startBeside != null) sitWith(startBeside) }
 
     // 골짜기를 저장된 상태에 맞춘다.
-    LaunchedEffect(state.protectedAnimals.map { Triple(it.animalId, it.recoveryStage, it.returnedToWildAt != null) }, state.facilities, state.sanctuaryLevel, state.unlockedHabitatIds, state.families) { world.sync(Outlooks.of(state), !world.ready) }
+    LaunchedEffect(state.protectedAnimals.map { Triple(it.animalId, it.recoveryStage, it.returnedToWildAt != null) }, state.facilities, state.sanctuaryLevel, state.unlockedHabitatIds, state.families, world) { world.sync(Outlooks.of(state), !world.ready) }
     SideEffect {
-        world.cover = if (film) 0f else when { beside != null -> 0.40f; sheet == Sheet.LAND || sheet == Sheet.CARE || sheet == Sheet.TRAILS -> 0.52f; else -> 0.10f }
+        val open = beside != null || sheet == Sheet.LAND || sheet == Sheet.CARE || sheet == Sheet.TRAILS
+        world.cover = if (film) 0f else if (side) 0.16f else when { beside != null -> 0.40f; open -> 0.52f; else -> 0.10f }; world.aside = if (side && (open || film)) 0.44f else 0f
         world.calm = film || sheet == Sheet.BOOK || sheet == Sheet.SETTINGS; world.resting = sheet == Sheet.BOOK || sheet == Sheet.SETTINGS
         world.tell = { h ->
             when (h) {
@@ -169,9 +172,11 @@ private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: She
         }
     }
     // 차례가 된 연출을 튼다.
-    LaunchedEffect(moment) {
+    LaunchedEffect(moment, world) {
         if (moment == null || moment is Moment.Away) return@LaunchedEffect
         sheet = null; beside = null; vm.keepCompany(null); note = null; step = -1
+        // 화면이 골짜기의 말을 들을 준비를 마친 다음 장에 시작한다.
+        withFrameNanos {}
         while (!world.ready) delay(50)
         world.sync(Outlooks.of(vm.state.value ?: return@LaunchedEffect), false)
         when (moment) {
@@ -217,14 +222,15 @@ private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: She
             Crown(state, state.carePoint + pending, if (now < flutter) flutter - now else 0L, now, beside != null, { sheet = Sheet.SETTINGS }, { sitWith(null) }, vm::claimDaily)
         }
         val open = if (film || moment is Moment.Away) null else sheet
+        val edge = if (side) Alignment.CenterEnd else Alignment.BottomCenter; val enter = (if (side) slideInHorizontally { it } else slideInVertically { it }) + fadeIn(); val leave = (if (side) slideOutHorizontally { it } else slideOutVertically { it }) + fadeOut()
         AnimatedVisibility(!film && moment == null && sheet == null && beside == null, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
             Dock(state, chores, now, vm::claimGoal) { audio?.play(Sfx.TAP, 0.6f); sheet = it }
         }
-        AnimatedVisibility(!film && moment == null && beside != null && sheet == null, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+        AnimatedVisibility(!film && moment == null && beside != null && sheet == null, Modifier.align(edge), enter, leave) {
             val id = remember { mutableStateOf(beside ?: "") }; beside?.let { id.value = it }
             if (id.value.isNotEmpty() && state.protectedAnimals.any { it.animalId == id.value }) Beside(vm, world, state, id.value, now, files)
         }
-        AnimatedVisibility(open == Sheet.CARE || open == Sheet.LAND || open == Sheet.TRAILS, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+        AnimatedVisibility(open == Sheet.CARE || open == Sheet.LAND || open == Sheet.TRAILS, Modifier.align(edge), enter, leave) {
             val last = remember { mutableStateOf(open ?: Sheet.CARE) }; if (open == Sheet.CARE || open == Sheet.LAND || open == Sheet.TRAILS) last.value = open
             when (last.value) {
                 Sheet.LAND -> LandSheet(vm, world, state) { sheet = null }
@@ -234,7 +240,7 @@ private fun Haven(vm: HavenViewModel, world: World, state: GameState, start: She
         }
         AnimatedVisibility(open == Sheet.BOOK, enter = fadeIn(), exit = fadeOut()) { Notebook(state, now, files, page, { sitWith(it) }) { sheet = null } }
         AnimatedVisibility(open == Sheet.SETTINGS, enter = fadeIn(), exit = fadeOut()) { Settings({ sheet = null; vm.reset() }) { sheet = null } }
-        AnimatedVisibility(moment is Moment.Away, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) { (moment as? Moment.Away)?.let { Returned(vm, it, chores, state) } }
+        AnimatedVisibility(moment is Moment.Away, Modifier.align(edge), enter, leave) { (moment as? Moment.Away)?.let { Returned(vm, it, chores, state) } }
         if (film) FilmWords(moment!!, step, state, { world.skip() })
         AnimatedVisibility(note != null, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) { val last = remember { mutableStateOf("") }; note?.let { last.value = it }; Whisper(last.value) }
     }
@@ -328,7 +334,7 @@ private fun Crown(state: GameState, points: Double, flutter: Long, now: Long, wa
 @Composable
 private fun Dock(state: GameState, chores: Chores, now: Long, onGoal: () -> Unit, open: (Sheet) -> Unit) {
     val t = LocalTongue.current
-    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().understory().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp)) {
+    Shade(3, top = 32.dp, side = false) {
         Goals.current(state)?.let { g ->
             val met = g.isMet(state); val part = (g.progress(state) / g.target).toFloat()
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("goal"), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -366,7 +372,7 @@ private fun BoxScope.Whisper(text: String) {
 @Composable
 private fun Returned(vm: HavenViewModel, away: Moment.Away, chores: Chores, state: GameState) {
     val t = LocalTongue.current; val audio = LocalAudio.current; LaunchedEffect(Unit) { audio?.play(Sfx.AWAY) }
-    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().understory(seed = 5).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 24.dp, end = 24.dp, top = 44.dp, bottom = 18.dp).testTag("away"), Arrangement.spacedBy(6.dp)) {
+    Shade(5, Modifier.testTag("away"), top = 44.dp) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val limit = BalanceCalculator.offlineLimitMillis(state.sanctuaryLevel)
         Txt(t("${t.span(away.millis)} 만에 돌아왔어요", "Back after ${t.span(away.millis)}"), color = Tint.Haze)
         Txt("+${t.points(away.points)}", size = 40.sp, color = Tint.Seed, voice = Voice.TITLE)
@@ -379,15 +385,15 @@ private fun Returned(vm: HavenViewModel, away: Moment.Away, chores: Chores, stat
         waits.forEach { Txt("·  $it", Modifier.padding(top = 2.dp), voice = Voice.BOLD) }
         LeafButton(vm::dismissMoment, Modifier.padding(top = 12.dp).fillMaxWidth().testTag("away_ok")) { Txt(t("받기", "Collect"), color = it, voice = Voice.BOLD, size = 17.sp) }
         ExtraButton(t("한 번 더 받기", "Collect once more"), "away_double") { vm.doubleAway() }
-    }
+    } }
 }
 
 /** 연출 위에 얹는 글. */
 @Composable
 private fun BoxScope.FilmWords(moment: Moment, step: Int, state: GameState, onSkip: () -> Unit) {
     val t = LocalTongue.current; val ended = when (moment) { Moment.Intro -> 7; Moment.Welcome -> 2; is Moment.Joined -> 2; is Moment.Released -> 9; is Moment.Opened -> 4; is Moment.News -> 0; Moment.Finale -> 3; is Moment.Away -> 0 }
-    AnimatedVisibility(step >= ended, Modifier.align(Alignment.BottomCenter), fadeIn(tween(700)), fadeOut()) {
-        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().understory(seed = 11).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 24.dp, end = 24.dp, top = 42.dp, bottom = 18.dp).testTag("film"), Arrangement.spacedBy(6.dp)) {
+    AnimatedVisibility(step >= ended, Modifier.align(if (LocalSide.current) Alignment.CenterEnd else Alignment.BottomCenter), fadeIn(tween(700)), fadeOut()) {
+        Shade(11, Modifier.testTag("film"), top = 42.dp) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val name = when (moment) { is Moment.Joined -> moment.animalId; is Moment.Released -> moment.animalId; is Moment.News -> moment.animalId; else -> null }?.let { definitionOf(it) }
             @Composable fun Small(x: String) = Txt(x, color = Tint.Seed, voice = Voice.BOLD)
             @Composable fun Big(x: String) = Txt(x, size = 34.sp, voice = Voice.TITLE)
@@ -402,12 +408,12 @@ private fun BoxScope.FilmWords(moment: Moment, step: Int, state: GameState, onSk
                     Big(when (moment.level) { 1 -> t(name!!.nameKo.with("이", "가") + " 잘 지내요", "The ${name.nameEn} is doing well"); 2 -> t("짝을 만났어요", "It has found a mate"); else -> t("새끼가 태어났어요", "A young one was born") })
                     More(t("보호구역 전체 생산 ${Families.FAMILY_BONUS}배", "The whole haven makes ${Families.FAMILY_BONUS}x as much"))
                 }
-                is Moment.Opened -> { Small(t("새 서식지", "A new habitat")); Big(t(moment.habitat.title.with("이", "가") + " 열렸어요", "The ${moment.habitat.titleEn} is open")); More(t("새로운 구조 신호가 잡혀요. 마른 땅을 가꾸면 물이 돌아와요.", "New rescue signals are coming in. Restore the dry land and the water returns.")) }
+                is Moment.Opened -> { Small(t("새 서식지", "A new habitat")); Big(t(moment.habitat.title.with("이", "가") + " 열렸어요", "The ${moment.habitat.titleEn} is open")); More(t("새 구조 신호가 잡혀요. 마른 땅을 가꾸면 물이 돌아와요.", "New rescue signals are coming in. Restore the dry land and the water returns.")) }
                 Moment.Finale -> { Small(t("열일곱 마리 모두 야생으로", "All seventeen are home")); Big(t("골짜기가 제 모습을 찾았어요", "The valley is itself again")); More(t("모은 씨앗 ${t.points(state.lightsCollected.toDouble())}개, 관찰 기록 ${state.sights.size}개. 돌아간 동물의 소식은 계속 와요.", "${t.points(state.lightsCollected.toDouble())} seeds gathered, ${state.sights.size} field notes. News from the wild keeps coming.")) }
                 is Moment.Away -> Unit
             }
             LeafButton(onSkip, Modifier.padding(top = 12.dp).fillMaxWidth().testTag("film_ok")) { Txt(if (moment == Moment.Intro) t("시작하기", "Begin") else if (moment is Moment.Joined) t("곁으로 가기", "Sit with it") else t("계속", "Continue"), size = 17.sp, color = it, voice = Voice.BOLD) }
-        }
+        } }
     }
     if (step in 0 until ended) Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp).clickable(role = Role.Button, onClick = onSkip).background(Tint.Deep.copy(alpha = 0.80f), LeafShape).padding(horizontal = 18.dp, vertical = 13.dp).testTag("film_skip")) { Txt(t("건너뛰기", "Skip"), size = 14.sp) }
 }

@@ -1,5 +1,17 @@
 package com.jeiel85.wildhavenidle.renew
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -46,7 +57,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
@@ -131,16 +141,19 @@ fun Txt(
         style = TextStyle(
             color = if (hide) Color.Transparent else color, fontSize = size, textAlign = align, lineHeight = if (voice == Voice.TITLE) 1.22.em else 1.42.em,
             fontFamily = if (voice == Voice.TITLE) Title else Body, fontWeight = if (voice == Voice.BOLD) FontWeight.Bold else if (voice == Voice.BODY) FontWeight.Medium else FontWeight.Normal,
-            lineBreak = LineBreak.Paragraph, fontFeatureSettings = "tnum",
+            lineBreak = WHOLE_WORDS, fontFeatureSettings = "tnum",
         ),
     )
 }
+
+/** 낱말 가운데에서 줄을 바꾸지 않는다. */
+private val WHOLE_WORDS = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase)
 
 /** 잎사귀 모양. 마주 보는 두 모서리만 뾰족하다. */
 val LeafShape: Shape = RoundedCornerShape(topStartPercent = 50, topEndPercent = 16, bottomEndPercent = 50, bottomStartPercent = 16)
 /** 물가에서 닳은 조약돌. */
 val PebbleShape: Shape = GenericShape { s, _ ->
-    val n = 28; val w = s.width / 2; val h = s.height / 2
+    val n = 120; val w = s.width / 2; val h = s.height / 2
     for (i in 0..n) {
         val a = i * 2 * PI.toFloat() / n; val k = 1f + 0.035f * sin(a * 2 + 0.7f) + 0.02f * cos(a * 3)
         fun p(c: Float) = (if (c < 0) -1 else 1) * Math.pow(kotlin.math.abs(c).toDouble(), 0.62).toFloat()
@@ -153,29 +166,48 @@ private fun DrawScope.leaf(at: Offset, length: Float, angle: Float, color: Color
 private fun leafPath(l: Float) = Path().apply { moveTo(0f, 0f); cubicTo(l * 0.18f, -l * 0.34f, l * 0.66f, -l * 0.36f, l, 0f); cubicTo(l * 0.66f, l * 0.30f, l * 0.20f, l * 0.30f, 0f, 0f); close() }
 
 /** 줄지어 선 잎을 한 모양으로 잇는다. */
-private fun CacheDrawScope.leaves(r: Random, root: Float, step: Float, low: Float, high: Float, spread: Float) = Path().also { all ->
+private fun leaves(r: Random, wide: Float, root: Float, step: Float, low: Float, high: Float, spread: Float) = Path().also { all ->
     var x = -step
-    while (x < size.width + step) {
+    while (x < wide + step) {
         val one = leafPath(low + (high - low) * r.nextFloat()); one.transform(Matrix().apply { translate(x, root); rotateZ(-90f + (r.nextFloat() - 0.5f) * spread) }); all.addPath(one); x += step * (0.65f + r.nextFloat() * 0.7f)
     }
 }
 
-/** 아래에서 올라오는 그늘. 윗가장자리는 겹겹이 선 잎과 풀줄기다. [edge]만큼이 잎의 자리다. */
-fun Modifier.understory(edge: Dp = 30.dp, seed: Int = 3): Modifier = drawWithCache {
-    val e = edge.toPx(); val r = Random(seed); val back = leaves(r, e * 1.10f, e * 0.40f, e * 0.75f, e * 1.22f, 84f); val front = leaves(r, e * 1.18f, e * 0.34f, e * 0.42f, e * 0.86f, 120f)
+/** 아래에서 올라오는 그늘. 윗가장자리([side]면 왼쪽 가장자리)는 겹겹이 선 잎과 풀줄기다. [edge]만큼이 잎의 자리다. */
+fun Modifier.understory(edge: Dp = 30.dp, seed: Int = 3, side: Boolean = false): Modifier = drawWithCache {
+    val wide = if (side) size.height else size.width; val tall = if (side) size.width else size.height
+    val e = edge.toPx(); val r = Random(seed); val back = leaves(r, wide, e * 1.10f, e * 0.40f, e * 0.75f, e * 1.22f, 84f); val front = leaves(r, wide, e * 1.18f, e * 0.34f, e * 0.42f, e * 0.86f, 120f)
     val stems = Path(); val heads = Path()
-    repeat((size.width / (e * 1.7f)).toInt()) { i ->
+    repeat((wide / (e * 1.7f)).toInt()) { i ->
         val x = (i + r.nextFloat()) * e * 1.7f; val lean = (r.nextFloat() - 0.5f) * e * 0.8f; val top = -e * (0.05f + r.nextFloat() * 0.38f)
         stems.moveTo(x, e * 1.1f); stems.quadraticTo(x + lean * 0.2f, e * 0.45f, x + lean, top)
         for (k in 0..3) { val q = k * e * 0.085f; heads.addOval(Rect(Offset(x + lean * (1f - k * 0.05f) + (if (k % 2 == 0) 1 else -1) * e * 0.035f, top + q), e * 0.042f)) }
     }
     // 잎의 뿌리를 덮는 물결진 둔덕. 잎과 둔덕과 그늘이 한 빛깔이라 이음매가 없다.
-    val ground = Path().apply { moveTo(0f, size.height); lineTo(0f, e); var x = 0f; while (x < size.width) { val w = e * (1.1f + r.nextFloat()); quadraticTo(x + w / 2, e * (0.62f + r.nextFloat() * 0.3f), x + w, e); x += w }; lineTo(size.width + e * 3, size.height); close() }
-    val fill = Brush.verticalGradient(0f to Color(0xFF10241A), 0.45f to Tint.Deep, 1f to Color(0xFF07110C), startY = 0f, endY = size.height.coerceAtLeast(1f)); val line = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
+    val ground = Path().apply { moveTo(0f, tall); lineTo(0f, e); var x = 0f; while (x < wide) { val w = e * (1.1f + r.nextFloat()); quadraticTo(x + w / 2, e * (0.62f + r.nextFloat() * 0.3f), x + w, e); x += w }; lineTo(wide + e * 3, tall); close() }
+    val fill = Brush.verticalGradient(0f to Color(0xFF10241A), 0.45f to Tint.Deep, 1f to Color(0xFF07110C), startY = 0f, endY = tall.coerceAtLeast(1f)); val line = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
     onDrawBehind {
-        clipRect(0f, -e, size.width, size.height) {
+        // 옆에서 들어오는 판은 같은 그림을 눕혀 왼쪽 가장자리로 쓴다.
+        withTransform({ if (side) { scale(-1f, 1f, Offset.Zero); rotate(90f, Offset.Zero) }; clipRect(0f, -e, wide, tall) }) {
             drawPath(stems, Color(0xFF29513A), style = line); drawPath(heads, Color(0xFF3B6B4B)); drawPath(back, Color(0xFF1D3D2B)); drawPath(front, fill); drawPath(ground, fill)
         }
+    }
+}
+
+/** 판 아래의 골짜기가 손짓을 받지 않게 한다. */
+fun Modifier.still(): Modifier = pointerInput(Unit) {}
+
+/** 가로로 눕힌 화면인가. 그때 판은 아래가 아니라 오른쪽에서 들어온다. */
+val LocalSide = staticCompositionLocalOf { false }
+
+/** 그늘진 판. 세워 든 화면에서는 아래에서, 눕힌 화면에서는 오른쪽에서 들어온다. */
+@Composable
+fun Shade(seed: Int, modifier: Modifier = Modifier, top: Dp = 34.dp, side: Boolean = LocalSide.current, foot: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    if (side) Column(
+        modifier.width(430.dp).fillMaxHeight().understory(seed = seed, side = true).still().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).padding(start = 46.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
+        Arrangement.Bottom, content = content,
+    ) else Box(modifier.fillMaxWidth().understory(seed = seed).still().windowInsetsPadding(WindowInsets.safeDrawing.only(if (foot) WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal else WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = top, bottom = if (foot) 12.dp else 0.dp), content = content)
     }
 }
 
@@ -276,7 +308,7 @@ fun Flow(part: Float, modifier: Modifier = Modifier, color: Color = Tint.Leaf) =
 
 /** 새로 할 일이 있다는 표시. */
 @Composable
-fun BoxScope.Badge(count: Int) { if (count > 0) Box(Modifier.align(Alignment.TopEnd).defaultMinSize(22.dp, 22.dp).clip(CircleShape).background(Tint.Seed).padding(horizontal = 6.dp), Alignment.Center) { Txt("$count", size = 13.sp, color = Tint.Deep, voice = Voice.BOLD) } }
+fun BoxScope.Badge(count: Int) { if (count > 0) Box(Modifier.align(Alignment.TopEnd).defaultMinSize(22.dp, 22.dp).clip(RoundedCornerShape(11.dp)).background(Tint.Seed).padding(horizontal = 6.dp), Alignment.Center) { Txt("$count", size = 13.sp, color = Tint.Deep, voice = Voice.BOLD) } }
 
 fun Modifier.dim(on: Boolean) = if (on) alpha(0.5f) else this
 fun Modifier.hair() = drawBehind { drawLine(Color(0xFF2A4434), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }

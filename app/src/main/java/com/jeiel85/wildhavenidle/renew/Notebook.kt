@@ -51,7 +51,7 @@ import java.io.File
 
 /** 화면 가득한 그늘. */
 @Composable
-private fun Cover(tag: String, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(Tint.Deep.copy(alpha = 0.965f)).clickable(enabled = false) {}.windowInsetsPadding(WindowInsets.safeDrawing).testTag("sheet_$tag"), Alignment.TopCenter) { content() }
+private fun Cover(tag: String, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(Tint.Deep.copy(alpha = 0.965f)).still().windowInsetsPadding(WindowInsets.safeDrawing).testTag("sheet_$tag"), Alignment.TopCenter) { content() }
 
 /** 도감. 만난 동물은 사진처럼, 아직 만나지 못한 동물은 어둑하게 보인다. */
 @Composable

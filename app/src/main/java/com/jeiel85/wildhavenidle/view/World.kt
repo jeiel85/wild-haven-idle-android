@@ -27,6 +27,8 @@ interface World {
     var tell: (Happening) -> Unit
     /** 화면 아래를 판이 덮은 정도(0~1). */
     var cover: Float
+    /** 화면 오른쪽을 판이 덮은 몫. 가로로 눕힌 화면에서 쓴다. */
+    var aside: Float
     /** 빛과 나비를 잠시 띄우지 않는다. */
     var calm: Boolean
     /** 판이 거의 다 덮어 천천히 그려도 되는 때. */
@@ -62,7 +64,7 @@ open class StillWorld(private val picture: Int = R.drawable.valley_still) : Worl
     override var ready by mutableStateOf(true)
     override var glance by mutableStateOf<Glance?>(Glance(emptyList(), 0f, 9f, 0, null, 0f, null, null, 0f))
     override var tell: (Happening) -> Unit = {}
-    override var cover = 0f; override var calm = false; override var resting = false
+    override var cover = 0f; override var aside = 0f; override var calm = false; override var resting = false
     private var watched: String? = null; private var chain = 0; private var last = 0L; private var held = ""
 
     private fun show(reel: Reel?) { glance = Glance(emptyList(), 0f, 9f, 0, reel, 0f, watched, if (watched != null) Act.STAND else null, 0f) }

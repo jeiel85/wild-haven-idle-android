@@ -1,5 +1,6 @@
 package com.jeiel85.wildhavenidle.renew
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,14 +72,11 @@ import java.io.File
 /** 아래에서 올라오는 판의 틀. 위쪽 절반에는 골짜기가 그대로 보인다. */
 @Composable
 internal fun Underlay(title: String, tag: String, onClose: () -> Unit, steady: Boolean = false, lead: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
-    val t = LocalTongue.current; val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.60f).toDp() }.coerceAtLeast(290.dp)
-    Column(
-        Modifier.widthIn(max = 620.dp).fillMaxWidth().then(if (steady) Modifier.height(most) else Modifier.heightIn(max = most)).understory(seed = tag.hashCode()).clickable(enabled = false) {}
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = 18.dp, end = 14.dp, top = 34.dp).testTag("sheet_$tag"),
-    ) {
+    val t = LocalTongue.current; val side = LocalSide.current; val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.60f).toDp() }.coerceAtLeast(290.dp)
+    Shade(tag.hashCode(), (if (side) Modifier else if (steady) Modifier.height(most) else Modifier.heightIn(max = most)).testTag("sheet_$tag"), foot = false) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Txt(title, Modifier.weight(1f), size = 25.sp, voice = Voice.TITLE); Knob(t("닫기", "Close"), onClose, Modifier.testTag("close"), Tint.Lift, Glyph.close) }
         lead?.invoke(this)
-        Column(Modifier.weight(1f, fill = steady).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 20.dp, end = 4.dp), content = body)
+        Column(Modifier.weight(1f, fill = steady || side).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 20.dp, end = 2.dp), content = body)
     }
 }
 
@@ -149,11 +147,15 @@ internal fun Beside(vm: HavenViewModel, world: World, state: GameState, id: Stri
     val t = LocalTongue.current; val a = state.protectedAnimals.first { it.animalId == id }; val wild = a.returnedToWildAt != null
     val act by remember(id) { derivedStateOf { world.glance?.takeIf { it.watched == id }?.act } }
     val moment = act?.let { FieldNotes.now(state, id, it.name.lowercase()) }; var flash by remember { mutableIntStateOf(0) }
-    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        if (moment != null) LeafButton(
-            { world.snap(photoOf(files, moment)) { flash++ }; vm.keepSight(moment) }, Modifier.padding(end = 18.dp, bottom = 10.dp).testTag("snap"), Tone.SEED,
-        ) { ink -> androidx.compose.foundation.Canvas(Modifier.size(24.dp)) { Glyph.camera(this) }; Txt(t("이 순간 기록하기", "Note this moment"), color = ink, voice = Voice.BOLD) }
-        Column(Modifier.fillMaxWidth().understory(seed = id.hashCode()).clickable(enabled = false) {}.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 12.dp).testTag("beside"), Arrangement.spacedBy(8.dp)) {
+    val side = LocalSide.current
+    val snap: @Composable (Modifier) -> Unit = { m ->
+        if (moment != null) LeafButton({ world.snap(photoOf(files, moment)) { flash++ }; vm.keepSight(moment) }, m.testTag("snap"), Tone.SEED) { ink -> androidx.compose.foundation.Canvas(Modifier.size(24.dp)) { Glyph.camera(this) }; Txt(t("이 순간 기록하기", "Note this moment"), color = ink, voice = Voice.BOLD) }
+    }
+    Column(horizontalAlignment = Alignment.End) {
+        if (!side) snap(Modifier.padding(end = 18.dp, bottom = 10.dp))
+        Shade(id.hashCode(), Modifier.testTag("beside"), top = 36.dp) {
+          Column(if (side) Modifier.fillMaxHeight().verticalScroll(rememberScrollState()) else Modifier, Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
+            if (side) snap(Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Txt(t.nameOf(id), size = 26.sp, voice = Voice.TITLE)
@@ -179,6 +181,7 @@ internal fun Beside(vm: HavenViewModel, world: World, state: GameState, id: Stri
                     }
                 }
             }
+          }
         }
     }
     // 아직 담지 못한 순간은 기다리면 찾아온다.

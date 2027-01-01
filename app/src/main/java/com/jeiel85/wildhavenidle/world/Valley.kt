@@ -51,6 +51,8 @@ class Valley(gl: Gl, source: Source, startHour: Float, private val rng: Random =
     private var width = 540; private var height = 1170
     /** 화면 아래쪽을 판이 덮은 정도(0~1). 볼거리를 남은 자리 가운데로 올린다. */
     var cover = 0f; private var coverNow = 0f
+    /** 화면 오른쪽을 판이 이만큼 덮는다(0~1). 주인공이 남은 자리의 가운데로 온다. */
+    var aside = 0f; private var asideNow = 0f
     private var reel: Reel? = null; private var reelId = ""; private var reelStep = -1; private var paused = false
 
     /** 저장된 상태를 받아들인다. [sudden]이면 자라는 모습을 건너뛰고 바로 그 모습이 된다. */
@@ -105,6 +107,8 @@ class Valley(gl: Gl, source: Source, startHour: Float, private val rng: Random =
         herd.update(s, dt); lens.update(s, dt); direct(); floats(dt, calm)
         // 아래를 덮은 판만큼 볼거리를 위로 올린다.
         coverNow = ease(coverNow, if (reel != null) 0f else cover, 6f, dt); if (coverNow > 0.01f) { val e = s.eye; val d = e.focus; val k = coverNow * d * kotlin.math.tan(e.fov / 2) * 0.9f; e.look.y -= k; e.at.y -= k * 0.25f; e.depth += k * 0.5f }
+        asideNow = ease(asideNow, aside, 6f, dt)
+        if (asideNow > 0.01f) { val e = s.eye; val dx = e.look.x - e.at.x; val dz = e.look.z - e.at.z; val flat = kotlin.math.sqrt(dx * dx + dz * dz).coerceAtLeast(0.01f); val k = asideNow * e.focus * kotlin.math.tan(e.fov * 0.5f) * width / height; e.at.add(-dz / flat * k, 0f, dx / flat * k); e.look.add(-dz / flat * k, 0f, dx / flat * k) }
     }
 
     private fun floats(dt: Float, calm: Boolean) {

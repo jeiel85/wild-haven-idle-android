@@ -45,3 +45,23 @@ MVP에서는 DataStore 기반 로컬 저장을 사용한다. 저장 구조 변�
 MVP 단계에서는 가능하면 저장 구조를 단순하게 유지한다.
 
 초기 릴리즈 전에는 저장 구조 변경이 가능하지만, 공개 배포 이후에는 반드시 마이그레이션을 고려한다.
+
+---
+
+## 5. 기록: 0.8.0 → 1.0.0 (2027-01-02)
+
+```text
+변경 전 구조: DataStore `game_state`. protected_animals는 `id:단계:보호시각[:복귀시각]`, 탐사는 `expedition` 하나.
+변경 후 구조: 이름과 형식을 그대로 두고 덧붙인다.
+  - protected_animals의 다섯째 칸(선택): 쉬기 시작한 시각. 회복 중인 동물만 쓴다.
+  - 새 키: expeditions(서식지마다 하나씩), sights(순간 기록), families(소식 단계), valley_seen(둘러보기를 봤는지).
+  - 옛 expedition 키에는 첫 탐사를 계속 적는다.
+  - SharedPreferences `settings`에 nature(골짜기 소리), valley_detail(그리기 단계). `store`는 그대로.
+마이그레이션 방법: 따로 옮기지 않는다. 새 키가 없으면 빈 값으로 읽고, expeditions가 없으면 expedition을 읽는다.
+  회복 중이던 동물은 쉬기 시작한 시각이 없으므로 다 쉰 것으로 보아 다섯 번까지 바로 돌볼 수 있다.
+  산을 열기 전에 만난 스라소니는 산이 열릴 때까지 숲에서, 예전 값으로 지낸다.
+실패 시 동작: 읽기에 실패하면 저장하지 않고 호출한 쪽에 알린다(기존과 같음). 읽을 수 없는 항목만 건너뛴다.
+롤백 가능 여부: 0.8.0은 protected_animals의 앞 네 칸만 읽으므로 되돌아가도 읽힌다. 새로 생긴 기록·소식만 보이지 않는다.
+검증 방법: SaveInheritanceTest(0.8.0의 이름과 형식을 글자 그대로 써서 읽기), HavenTest.noSaveMakesLessThanBefore,
+  CI의 Upgrade on a device(배포된 0.8.0 APK가 직접 읽고 다시 적은 저장 위에 R8 빌드를 덮어 깔기).
+```

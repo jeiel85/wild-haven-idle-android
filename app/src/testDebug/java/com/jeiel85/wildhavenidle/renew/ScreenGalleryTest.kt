@@ -179,8 +179,7 @@ class ScreenGalleryTest {
     fun sweepingCollectsLights() {
         val vm = show(late.copy(goalIndex = 0))
         rule.onNodeWithTag("valley").performTouchInput { down(Offset(width * 0.5f, height * 0.5f)); up() }
-        rule.mainClock.advanceTimeBy(300); shot("09_gathered")
-        assertTrue(vm.pending.value > 0.0)
+        rule.mainClock.advanceTimeBy(300); assertTrue(vm.pending.value > 0.0); shot("09_gathered")
         run(1_000)
         assertEquals(901L, store.gameState.value.lightsCollected)
         tap("claim"); shot("10_goal_claimed"); assertEquals(1, store.gameState.value.goalIndex)
@@ -294,7 +293,7 @@ class ScreenGalleryTest {
         extras.ready = false
         run(300)
         assertTrue(!has("halve_mandarin_001"))
-        tap("close"); tap("settings"); shot("42_settings_store"); rule.onNodeWithTag("reset").performScrollTo(); tap("reset"); rule.onNodeWithTag("reset_ask").performScrollTo(); run(300); shot("43_reset_ask"); tap("reset_no"); assertEquals(900L, store.gameState.value.lightsCollected)
+        tap("close"); tap("settings"); shot("42_settings_store"); rule.onNodeWithTag("reset").performScrollTo(); run(800); tap("reset"); rule.onNodeWithTag("reset_ask").performScrollTo(); run(800); shot("43_reset_ask"); tap("reset_no"); assertEquals(900L, store.gameState.value.lightsCollected)
     }
 
     @Test
@@ -308,7 +307,7 @@ class ScreenGalleryTest {
 
     @Test
     fun startingOverForgetsEverythingAndBeginsAgain() {
-        val vm = show(late); tap("settings"); rule.onNodeWithTag("reset").performScrollTo(); tap("reset"); rule.onNodeWithTag("reset_yes").performScrollTo(); tap("reset_yes")
+        val vm = show(late); tap("settings"); rule.onNodeWithTag("reset").performScrollTo(); run(800); tap("reset"); rule.onNodeWithTag("reset_yes").performScrollTo(); run(800); tap("reset_yes")
         assertEquals(1, store.gameState.value.protectedAnimals.size); assertEquals(Moment.Intro, vm.moments.value.single()); tap("film_ok"); assertTrue(has("way_care"))
     }
 
@@ -327,7 +326,7 @@ class ScreenGalleryTest {
 
     @Test
     @Config(qualifiers = "ko-w914dp-h411dp-normal-long-notround-land-420dpi-keyshidden-nonav")
-    fun landscape() { show(late); shot("46_wide"); tap("way_land"); shot("47_wide_land"); tap("close"); tap("way_book"); shot("48_wide_book") }
+    fun landscape() { val vm = show(late); shot("46_wide"); tap("way_land"); shot("47_wide_land"); tap("close"); tap("way_care"); tap("sit_deer_001"); shot("66_wide_beside"); tap("release_deer_001"); shot("67_wide_film"); tap("film_ok"); assertTrue(vm.moments.value.isEmpty()); tap("way_book"); shot("48_wide_book") }
 
     @Test
     @Config(qualifiers = "ko-w320dp-h568dp-small-notlong-notround-port-320dpi-keyshidden-nonav")

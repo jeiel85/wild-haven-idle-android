@@ -78,6 +78,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "1400m"
+            it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             // 화면을 통째로 찍어(ScreenGalleryTest) 눈으로 보고, 글자마다 뒤의 빛깔과 대비를 잰다.
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
         }
