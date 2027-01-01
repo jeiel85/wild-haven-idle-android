@@ -142,12 +142,13 @@ try:
     # 배포된 0.8.0: 켜서 저장을 만들게 하고, 한참 가꾼 저장을 그 자리에 넣어 0.8.0이 직접 읽고 다시 적게 한다.
     adb("install", "-g", OLD); print("옛 판", re.search(r"versionName=\S+", adb("shell", "dumpsys", "package", PKG))[0], flush=True)
     start(); wait("설정", 120); time.sleep(6); shot("1-old-fresh"); adb("shell", "am", "force-stop", PKG)
+    # 탐사는 0.8.0에서 실제로 나올 수 있는 값이어야 한다: 수달을 꼼꼼히 찾으면 6분(150초 x 2.4). 더 먼 때는 앞선 시계로 보고 1.0.0이 당긴다.
     now = int(adb("shell", "date", "+%s")) * 1000; hour = 3_600_000
     place(SAVE, encode({
         "care_point": ("double", 2_345_678.0), "sanctuary_level": ("int", 9), "last_saved_at": ("long", now - 2 * hour),
         "protected_animals": ("str", f"rabbit_001:20:{now - 90 * hour}:{now - 60 * hour}|fox_001:20:{now - 80 * hour}|deer_001:7:{now - 70 * hour}|hedgehog_001:5:{now - 40 * hour}|mandarin_001:3:{now - 9 * hour}"),
         "discovered_animal_ids": ("str", "rabbit_001|fox_001|deer_001|hedgehog_001|mandarin_001"), "unlocked_habitat_ids": ("str", "forest_001|wetland_001"), "onboarding_completed": ("bool", True), "last_daily_bonus_claimed_at": ("long", now - hour),
-        "facilities": ("str", "shrub:60|path:40|clinic:26|reed:12"), "traces": ("str", "otter_001:2|squirrel_001:2"), "expedition": ("str", f"otter_001:true:{now + 9 * hour}"), "goal_index": ("int", 15), "lights_collected": ("long", 812),
+        "facilities": ("str", "shrub:60|path:40|clinic:26|reed:12"), "traces": ("str", "otter_001:2|squirrel_001:2"), "expedition": ("str", f"otter_001:true:{now + 360_000}"), "goal_index": ("int", 15), "lights_collected": ("long", 812),
     }))
     prefs = f"{HOME}/shared_prefs"; owner = adb("shell", f"stat -c %u:%g {HOME}").strip(); day = now // 86_400_000
     adb("shell", f"mkdir -p {prefs}")
@@ -171,7 +172,7 @@ try:
     # 쓰던 대로 된다: 돌보고, 돌려보내고, 가꾸고, 다시 켜도 남는다.
     tap("^Care$"); wait("^Return$"); time.sleep(1); shot("7-care"); tap("^Care · \\d+$", pick=0); time.sleep(3); tap("^Return$"); wait("is home", 120); time.sleep(1); shot("8-returned"); tap("^Continue$")
     wait("^Restore$", 60); time.sleep(1); tap("^Restore$"); wait("Shrubs|restored"); time.sleep(1); shot("9-restore"); tap("^Close$"); time.sleep(1)
-    tap("^Tracks$"); wait("Searching"); time.sleep(1); shot("10-tracks"); tap("^Close$"); time.sleep(1); tap("^Field guide$"); wait("^Met 7 / 17"); time.sleep(1); shot("11-guide"); need("Restore" not in words(), "도감 아래에 가려진 단추는 읽히지 않는다"); tap("^Close$"); time.sleep(1)
+    tap("^Tracks$"); wait("^Searching|^See what was found"); time.sleep(1); shot("10-tracks"); tap("^Close$"); time.sleep(1); tap("^Field guide$"); wait("^Met 7 / 17"); time.sleep(1); shot("11-guide"); need("Restore" not in words(), "도감 아래에 가려진 단추는 읽히지 않는다"); tap("^Close$"); time.sleep(1)
     tap("^Settings$"); wait("^Remove ads$"); wait("Bought"); need(True, "광고 제거 구매가 남아 있다"); shot("12-settings"); tap("^Close$"); time.sleep(4)
     adb("shell", "input", "keyevent", "3"); time.sleep(3); adb("shell", "am", "force-stop", PKG); last = read_save(); c = animals(last["protected_animals"])
     need(len(c["fox_001"]) > 2 and c["fox_001"][2].isdigit(), "여우가 야생으로 돌아갔다"); need(int(c["deer_001"][0]) > 7, "돌본 꽃사슴의 단계가 올랐다"); need(last["valley_seen"], "둘러보기는 한 번만")

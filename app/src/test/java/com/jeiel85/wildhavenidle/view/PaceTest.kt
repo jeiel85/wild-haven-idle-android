@@ -43,6 +43,15 @@ class PaceTest {
         var moved = false; repeat(120) { if (!moved) moved = p.passed(40f, asked) }; assertTrue(moved); assertEquals(at - 1, p.tier); assertEquals(memo, p.memo)
     }
 
+    /** 가운데값은 맞아도 여덟 장에 한 장씩 밀리면 훑을 때 걸린다. */
+    @Test fun aSteadyStutterStepsDownWithinSeconds() {
+        val p = Pace(); run(p, 6f) { 5f }; val at = p.tier; val memo = p.memo; var n = 0
+        while (p.tier == at && n < 400) { p.passed(if (n % 8 == 0) 33.3f else asked, asked); n++ }
+        assertEquals(at - 1, p.tier); assertTrue("몇 초 안에: $n", n in 100..300); assertEquals(memo, p.memo)
+    }
+
+    @Test fun aRareHitchChangesNothing() { val p = Pace(); run(p, 6f) { 5f }; val at = p.tier; repeat(4000) { p.passed(if (it % 30 == 0) 33.3f else asked, asked) }; assertEquals(at, p.tier) }
+
     @Test fun aShortPauseIsNotSlowness() { val p = Pace(); run(p, 6f) { 5f }; val at = p.tier; repeat(600) { p.passed(if (it % 50 == 0) 4_000f else asked, asked) }; assertEquals(at, p.tier) }
 
     /** 판을 열어 두면 일부러 드물게 그린다. 그때는 더 올려도 되는지 알 수 없다. */

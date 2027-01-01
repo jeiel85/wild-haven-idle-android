@@ -39,9 +39,10 @@ class Pace(memo: Int = NEW) {
             if (middle > HOPELESS * 4 || tier == 0 && middle > HOPELESS) { crawling = true; tier = 0; return true }
             return move(if (middle > asked * 4) 0 else if (middle > asked * 2) tier - 2 else tier - 1)
         }
-        if (fast && fine) { late = 0; trying = false; known = max(known, tier); return tier < top && move(tier + 1).also { trying = it } }
-        late = if (bad) late + 1 else 0
-        if (late < 3 || tier == 0) return false
+        if (fast && fine) { late = max(0, late - 1); trying = false; known = max(known, tier); return tier < top && move(tier + 1).also { trying = it } }
+        // 몇 장씩만 밀려도 화면을 훑을 때 눈에 띈다. 이어지면 한 단계 물러난다.
+        late = if (bad) late + 3 else if (!fine) late + 2 else max(0, late - 1)
+        if (late < 8 || tier == 0) return false
         late = 0; top = tier - 1; return move(tier - 1)
     }
 
