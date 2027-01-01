@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val gl = DeskGl(); val files = Folder(File("app/src/main/assets/world")); val stage = Stage(gl, files)
     // "and"로 여러 장면을 이어 적으면 한 번 켠 김에 모두 그린다.
     val jobs = ArrayList<ArrayList<String>>().apply { add(ArrayList()) }; for (x in args) if (x == "and") jobs.add(ArrayList()) else jobs.last().add(x)
-    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
+    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); else -> error("모르는 장면: ${args[0]}") }
     check(gl.error() == 0) { "GL 오류" }
 }
 
@@ -65,4 +65,24 @@ private fun live(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
     val film = a.getOrNull(9)?.toFloat() ?: 0f
     if (film <= 0f) { stage.render(s, frame, w, h); gl.save(frame, w, h, File(out, "${a[0]}.png")); herd.all.filter { kotlin.math.abs(it.at.x - x) < 9 }.forEach { println("${it.species.mesh} ${it.act} ${it.at}") } }
     else { val dir = File(out, a[0]); dir.mkdirs(); dir.listFiles()?.forEach { it.delete() }; val pan = a.getOrNull(10)?.toFloat() ?: 0f; repeat((film * 30).toInt()) { i -> s.time += dt; herd.update(s, dt); val k = smooth(0f, 1f, i / (film * 30)); val px = x + pan * k; val py = land.height(px, z); s.eye.look.set(px, py + 0.5f, z); s.eye.at.set(px, py + 0.5f + sin(el) * d, z + cos(el) * d); stage.render(s, frame, w, h); gl.save(frame, w, h, File(dir, "%04d.jpg".format(i))) } }
+}
+
+/**
+ * 짧은 영상: reel 폴더 너비x높이 장면 장면 …
+ * 장면은 `초,시각,시각2,정도,정도2,x,z,거리,x2,거리2` 또는 `초,시각,시각2,정도,정도2,종(메시)`(그 동물을 따라간다).
+ */
+private fun reel(gl: DeskGl, files: Source, stage: Stage, name: String, a: List<String>) {
+    val (w, h) = a[0].split('x').map { it.toInt() }; stage.resize(w, h); val to = gl.texture(w, h, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, h, to, 0, false); val dir = File(out, name); dir.mkdirs(); dir.listFiles()?.forEach { it.delete() }
+    val s = Scene(); val valley = stage.valley!!; val herd = Herd(valley, files, 11); val lens = Lens(valley.land); lens.left = -41f; lens.right = 41f; s.grow.fill(1f); s.light.set(9f); AllSpecies.list.forEach { herd.add(it.id, true).vigor = 0.95f }; var n = 0; val dt = 1 / 30f
+    repeat(600) { s.time += dt; herd.update(s, dt) }
+    for (line in a.drop(1)) {
+        val q = line.split(','); val sec = q[0].toFloat(); val v = { i: Int -> q[i].toFloat() }; val who = if (q.size == 6) herd.all.first { it.species.mesh == q[5] } else null
+        if (who != null) { lens.watch(who); lens.cut(s) } else { lens.watch(null); lens.x = v(5); lens.z = v(6); lens.span = v(7); lens.cut(s) }
+        val count = (sec * 30).toInt()
+        for (i in 0 until count) {
+            val k = i / count.toFloat(); val e = smooth(0f, 1f, k); s.light.set(mix(v(1), v(2), k)); s.grow.fill(mix(v(3), v(4), e)); if (who == null) { lens.x = mix(v(5), v(8), e); lens.span = mix(v(7), v(9), e) }
+            s.time += dt; herd.update(s, dt); lens.update(s, dt); stage.render(s, frame, w, h); gl.save(frame, w, h, File(dir, "%04d.jpg".format(n++)))
+        }
+    }
+    println("$n 장")
 }

@@ -46,6 +46,8 @@ class Scene {
     /** 아직 열지 않은 서식지를 덮은 안개: 숲, 습지, 산. */
     val mist = FloatArray(3)
     var rain = 0f
+    /** 지켜보는 동물을 가리는 풀과 나무를 치운다: x, z, 반지름, 세기. */
+    val clear = FloatArray(4)
     /** 풀을 눕히고 땅에 그늘을 지우는 몸: x, z, 반지름, 짙기. */
     val bodies = FloatArray(BODIES * 4)
     /** 물 위에 번지는 동그라미: x, z, 반지름, 세기. */

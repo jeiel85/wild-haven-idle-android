@@ -1,10 +1,12 @@
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNormal; layout(location=2) in vec4 aColor;
 layout(location=3) in vec3 aSpot; layout(location=4) in vec4 aLook; layout(location=5) in vec2 aKind; // 방향, 크기, 문턱, 빛깔 / 채널, 기울기
+uniform highp vec4 uClear; uniform highp float uTall;
 out vec3 vWorld; out vec3 vNormal; out vec4 vColor; out vec2 vTip; out float vLife; out vec3 vUv;
 void main(){
   vec3 o=aSpot/400.; int ch=int(aKind.x+.5); bool gone=ch>127; float g=uGrow[gone?ch-128:ch]; float t=aLook.z;
   float k=t<.002&&!gone?1.:smoothstep(t,t+.07,g); if(gone) k=1.-smoothstep(t,t+.16,g);
-  float size=aLook.y*2.55*k; float yaw=aLook.x*6.2832; float cs=cos(yaw),sn=sin(yaw);
+  float size=aLook.y*2.55*k;
+  if(uClear.w>0.){ vec2 ab=uClear.xy-uEye.xz; float q=dot(o.xz-uEye.xz,ab)/dot(ab,ab); float l=length(o.xz-uEye.xz-ab*q); float cut=clamp(uClear.z*.55/max(.05,uTall*aLook.y*2.55),0.,1.); cut*=step(.16,cut); size*=mix(1.,cut,smoothstep(uClear.z*2.1+uTall*.22,uClear.z*1.1+uTall*.16,l)*smoothstep(1.06,.93,q)*smoothstep(-.05,.02,q)*uClear.w); } float yaw=aLook.x*6.2832; float cs=cos(yaw),sn=sin(yaw);
   vec3 p=aPos*size; vec3 n=aNormal.xyz; p=vec3(p.x*cs+p.z*sn,p.y,-p.x*sn+p.z*cs); n=vec3(n.x*cs+n.z*sn,n.y,-n.x*sn+n.z*cs);
   float sw=max(aNormal.w,0.)*1.3; vec3 b=o+p; vec3 w=wind(o+p*.35+vec3(yaw*.13,0.,0.));
 #ifdef GRASS

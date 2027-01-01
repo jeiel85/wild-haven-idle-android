@@ -70,7 +70,7 @@ def crown(m,C,col,n,ll,lw,sway,cc,dark=.55,core=True,flat=1.,out=.75,var=.10,nee
     vol=np.array([np.prod(np.array(q[1]))**(2/3) for q in C]); nn=np.maximum((vol/vol.sum()*n).astype(int),8); top=max(q[0][1]+q[1][1] for q in C); bot=min(q[0][1]-q[1][1] for q in C)
     for (ce,ra),k in zip(C,nn):
         ce,ra=np.array(ce),np.array(ra)
-        if core: V,T=ico(1); m.put(V*ra*.70+ce,V,sway*.5,(col*.34 if corecol is None else corecol)*(.75+.4*(V[:,1:2]*.5+.5)),.5,T)
+        if core: V,T=ico(1); m.put(V*ra*.70+ce,V,sway*.5,(col*.50 if corecol is None else corecol)*(.75+.4*(V[:,1:2]*.5+.5)),.5,T)
         d=ball(k); d[:,1]=np.where((d[:,1]<-.45)&(U(0,1,k)<.5),-d[:,1]*.6,d[:,1]); d=un(d); rr=(U(.74,1.0,k)+.22*U(0,1,k)**4)[:,None]; p=ce+d*ra*rr; o=un(d/ra); N=un(o*.42+un(p-np.array(cc))*.85+np.array([0,.25,0])+ball(k)*.16); q=un(ball(k)*.9+o*out+np.array([0,-.25,0]))
         sh=dark+(1-dark)*np.clip((p[:,1]-bot)/(top-bot),0,1)**.8; sh=sh*(.72+.28*np.clip(rr[:,0]*2-1.05,0,1)); cl=col*(sh*U(1-var,1+var,k))[:,None]*(1+np.array([.10,.03,-.06])*U(-1,1,k)[:,None])
         if card: m.cards(p-q*ll*.55,q,un(o*.8+ball(k)*.75),ll*U(.8,1.25,k),lw*U(.85,1.2,k),cl,sway,N)
@@ -253,8 +253,8 @@ def scatter():
     q=cand(9000); f=fbm(q['x']+7,q['z']+63,.35,3); ok=(q['s']<.8)&(q['dep']<-.10)&(q['pd']>.8)&(q['cd']>2)&(f>.50); hb=hab(q['x'])
     for h_ in(MOUNT,WET,FOREST): put('tall',q,ok&(hb==h_),(.45,.85),h_|INV,(.05,.55)) # 마른 풀은 새 풀이 돋으면 사라진다.
     q=cand(16000); f=fbm(q['x']+10,q['z']+50,.45,3); ok=(q['s']<.6)&(q['dep']<-.05)&(q['pd']>.5)&(q['cd']>1.8)&(f>.5); put('clover',q,ok,(.7,1.2),thr=grow())
-    for k,sd,x0,x1,n in(('daisy',31,-44,44,5200),('butter',47,-18,44,4200),('bell',59,-44,16,3600),('pink',71,-20,26,3600)):
-        q=cand(n); f=fbm(q['x']+sd,q['z']+sd*2,.34,3); ok=(q['s']<.6)&(q['dep']<-.06)&(q['pd']>.7)&(q['cd']>1.9)&(f>.585)&(q['x']>x0)&(q['x']<x1); put(k,q,ok,(.8,1.25),thr=grow(.3))
+    for k,sd,x0,x1,n in(('daisy',31,-44,44,11000),('butter',47,-18,44,9000),('bell',59,-44,16,8000),('pink',71,-20,26,8000)):
+        q=cand(n); f=fbm(q['x']+sd,q['z']+sd*2,.42,3); ok=(q['s']<.6)&(q['dep']<-.06)&(q['pd']>.7)&(q['cd']>1.9)&(f>.60)&(q['x']>x0)&(q['x']<x1); put(k,q,ok,(.8,1.25),thr=grow(.3))
     q=cand(5000); ok=(q['s']<.9)&(q['dep']<-.05)&(q['x']<15)&(((q['d']<1.9)&(q['d']>.1))|(q['z']<-10))&(q['pd']>.9)&(g.random(5000)<.5); put('fern',q,ok&(q['x']>-14),(.7,1.25),SHRUB,(.03,.8)); put('fern',q,ok&(q['x']<-14),(.7,1.2),CASCADE,(.02,.7))
     # 물가
     q=cand(9000,(13,X1-.5,-16,10)); f=fbm(q['x']+3,q['z']+90,.26,3); ok=(q['dep']>-.10)&(q['dep']<.34)&(f>.50); put('reed',q,ok&(g.random(9000)<np.where(q['z']>-3.2,.045,.5)),(.75,1.2),REED,(0,.85)); q=cand(5000,(6,X1-.5,-14,10)); f=fbm(q['x']+33,q['z']+9,.3,3); ok=(q['dep']>-.06)&(q['dep']<.28)&(f>.56)&(g.random(5000)<np.where(q['z']>-3.2,.05,.6)); put('cattail',q,ok,(.8,1.2),REED,(.02,.8))

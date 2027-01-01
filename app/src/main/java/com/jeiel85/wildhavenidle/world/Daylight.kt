@@ -42,15 +42,15 @@ class Daylight {
         private fun lin(v: Int): Float { val c = v / 255f; return c * c * (0.6f + 0.4f * c) }
         private fun red(c: Int) = lin(c shr 16 and 255); private fun green(c: Int) = lin(c shr 8 and 255); private fun blue(c: Int) = lin(c and 255)
         private val keys = listOf(
-            Key(0f, 0x9DB8F0, 1.15f, 0x4A68A8, 1.0f, 0x2A3A48, 0x1E3152, 0x40568A, 0x0A1430, 0x233A62, 0.030f, 0.42f, 1.25f, 1f),
-            Key(4.3f, 0x9DB8F0, 1.0f, 0x5470B0, 1.0f, 0x33424F, 0x3A4C78, 0x6A6E9A, 0x1A2A52, 0x5A6490, 0.034f, 0.6f, 1.2f, 0.85f),
+            Key(0f, 0xA6BEF0, 1.7f, 0x5672B0, 1.35f, 0x2A3A48, 0x1E3152, 0x40568A, 0x0A1430, 0x233A62, 0.030f, 0.42f, 1.25f, 1f),
+            Key(4.3f, 0xA6BEF0, 1.5f, 0x5C78B4, 1.3f, 0x33424F, 0x3A4C78, 0x6A6E9A, 0x1A2A52, 0x5A6490, 0.034f, 0.6f, 1.2f, 0.85f),
             Key(5.8f, 0xFFA868, 3.0f, 0x8E9CD0, 1.1f, 0x7A6A60, 0xC8AEB4, 0xFFC79A, 0x5C7EB8, 0xFFCFA8, 0.034f, 0.75f, 1.0f, 0.15f),
             Key(7.5f, 0xFFDAB0, 4.1f, 0x9DBBE6, 1.05f, 0x8C8258, 0xC6D2D2, 0xFFE2B4, 0x5E97D2, 0xE8E6D2, 0.024f, 0.45f, 0.98f, 0f),
             Key(12f, 0xFFF0D2, 4.7f, 0xA2C6F0, 1.12f, 0x8E9460, 0xBCD6DE, 0xF2F0DA, 0x4E92DA, 0xCFE6EC, 0.018f, 0.16f, 0.92f, 0f),
             Key(16.2f, 0xFFDEB0, 4.4f, 0xA0BEE6, 1.02f, 0x968A58, 0xD2D2C0, 0xFFE6B0, 0x5C96D2, 0xF0E4C4, 0.021f, 0.22f, 0.95f, 0f),
             Key(18.2f, 0xFFA862, 3.9f, 0x9CA2D6, 1.08f, 0x86705E, 0xC6AEBE, 0xFFC08C, 0x5A78B8, 0xFFC79C, 0.027f, 0.42f, 1.0f, 0.08f),
             Key(19.6f, 0xB0A8E0, 1.1f, 0x6A74B4, 1.0f, 0x46465A, 0x6A6490, 0xB07C90, 0x2C3C74, 0x8C6E94, 0.031f, 0.5f, 1.15f, 0.7f),
-            Key(21f, 0x9DB8F0, 1.15f, 0x4A68A8, 1.0f, 0x2A3A48, 0x1E3152, 0x40568A, 0x0A1430, 0x233A62, 0.030f, 0.42f, 1.25f, 1f),
+            Key(21f, 0xA6BEF0, 1.7f, 0x5672B0, 1.35f, 0x2A3A48, 0x1E3152, 0x40568A, 0x0A1430, 0x233A62, 0.030f, 0.42f, 1.25f, 1f),
         )
     }
 }

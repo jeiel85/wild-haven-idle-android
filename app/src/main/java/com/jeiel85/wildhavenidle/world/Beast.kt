@@ -60,6 +60,8 @@ class Pose(val beast: Beast) {
     val grow = FloatArray(n) { 1f }
     /** 이 뼈의 살만 부풀린다. 숨쉬기에 쓴다. */
     val puff = FloatArray(n) { 1f }
+    /** 이 뼈에서 다음 뼈까지의 길이를 늘이는 배수. 풀을 뜯을 때 목을 길게 뻗는 데 쓴다. */
+    val reach = FloatArray(n) { 1f }
     private val size = FloatArray(n) { 1f }
     val skin = FloatArray(n * 12)
     /** 그물을 키우거나 줄인 배수. 털 길이도 함께 바뀐다. */
@@ -69,7 +71,7 @@ class Pose(val beast: Beast) {
     private val v = Vec()
     val count get() = n
 
-    fun reset() { for (i in 0 until n) { Quat.identity(local, i * 4); held[i] = false; squash[i] = 1f; puff[i] = 1f } }
+    fun reset() { for (i in 0 until n) { Quat.identity(local, i * 4); held[i] = false; squash[i] = 1f; puff[i] = 1f; reach[i] = 1f } }
 
     fun turn(bone: Int, pitch: Float, yaw: Float = 0f, roll: Float = 0f) { if (bone >= 0) Quat.euler(local, bone * 4, pitch, yaw, roll) }
 
@@ -84,7 +86,7 @@ class Pose(val beast: Beast) {
             if (p < 0 || held[i]) continue
             mul(t, 0, world, p * 4, local, i * 4); for (k in 0..3) world[i * 4 + k] = t[k]
             val h = beast.head[i]; val o = beast.head[p]
-            rotate(world, p * 4, (h.x - o.x) * scale * size[p], (h.y - o.y) * scale * size[p], (h.z - o.z) * scale * size[p], v); at[i].set(at[p]).add(v)
+            rotate(world, p * 4, (h.x - o.x) * scale * size[p] * reach[p], (h.y - o.y) * scale * size[p] * reach[p], (h.z - o.z) * scale * size[p] * reach[p], v); at[i].set(at[p]).add(v)
         }
     }
 

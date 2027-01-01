@@ -30,6 +30,9 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     val look = Vec(); var lookFor = 0f
     val cast = Cast(beast, Pose(beast)).also { it.radius = beast.head.maxOf { h -> h.y } * scale * 0.75f }
     private val pose get() = cast.pose
+    /** 몸의 키와, 키와 몸길이를 함께 본 크기. 지켜보는 눈이 얼마나 물러설지 정한다. */
+    val tall = beast.head.maxOf { it.y } * scale
+    val extent = maxOf(tall, (beast.head.maxOf { it.z } - beast.head.minOf { it.z }) * scale * 0.9f)
     var speed = 0f; private set
     private var phase = rng.nextFloat(); private var turning = 0f; private var life = rng.nextFloat() * 20
     // 자세: 뒷몸과 앞몸을 낮춘 정도, 발을 눕힌 정도, 고개
@@ -54,13 +57,15 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     private val rootRest = beast.head[root]
     private val bodyLength = if (bird) 0.2f else (beast.head[bone("fl1")].z - beast.head[bone("hl1")].z)
     private val noseRest = Vec().set(beast.head[if (jaw >= 0) jaw else head]).let { j -> Vec(j.x, j.y, j.z + (j.z - beast.head[neck2].z) * (if (bird) 1.1f else 0.9f)) }
-    private val reachAngle: Float; private val reachBow: Float
+    private val reachAngle: Float; private val reachBow: Float; private var reachLong = 1f
     private val q = FloatArray(4); private val v = Vec(); private val home = Vec()
 
     init {
         // 고개를 숙여 코가 땅에 닿는 각과, 모자라면 앞몸을 얼마나 낮출지 미리 찾는다.
-        var angle = 0.6f; var bow = 0f
-        search@ for (k in 0..14) { val drop = k * 0.05f; for (a in 2..54) { if (noseHeight(a * 0.05f, drop) < 0.035f) { angle = a * 0.05f; bow = drop; break@search } } }
+        var angle = 1.9f; var bow = 0.24f; val far = if (bird) 1f else 1.5f
+        search@ for (k in 0..16) { // 먼저 목을 뻗고, 그래도 모자랄 때만 앞몸을 조금 낮춘다.
+            val drop = clamp(k * 0.03f, 0f, 0.24f); reachLong = mix(1f, far, clamp(k / 10f)); for (a in 2..54) if (noseHeight(a * 0.05f, drop) < 0.045f) { angle = a * 0.05f; bow = drop; break@search }
+        }
         reachAngle = angle; reachBow = bow
         pose.grow[head] = if (baby) 1.28f else 1f
         for (w in wings) if (w[0] >= 0) pose.grow[w[0]] = 0.001f
@@ -69,7 +74,7 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
 
     private fun noseHeight(a: Float, bow: Float): Float {
         pose.reset(); Quat.euler(pose.world, 0, bow * legUnit() / max(0.1f, bodyLength), 0f, 0f); pose.at[root].set(rootRest); if (bird) { Quat.euler(pose.world, 0, a * 0.42f, 0f, 0f) }
-        bendNeck(a); pose.solve(); val n = Vec(); Pose.rotate(pose.world, head * 4, noseRest.x - beast.head[head].x, noseRest.y - beast.head[head].y, noseRest.z - beast.head[head].z, n); n.add(pose.at[head]); return n.y / beast.head[head].y
+        bendNeck(a); pose.reach[neck1] = reachLong; pose.reach[neck2] = reachLong; pose.solve(); val n = Vec(); Pose.rotate(pose.world, head * 4, noseRest.x - beast.head[head].x, noseRest.y - beast.head[head].y, noseRest.z - beast.head[head].z, n); n.add(pose.at[head]); return n.y / beast.head[head].y
     }
     private fun legUnit() = beast.legLength
     private fun bendNeck(a: Float, yaw: Float = 0f, extra: Float = 0f) { if (bird) { pose.turn(neck1, a * 0.62f, yaw * 0.3f); pose.turn(neck2, a * 0.50f, yaw * 0.3f); pose.turn(head, -a * 0.05f + extra, yaw * 0.5f) } else { pose.turn(neck1, a * 0.60f, yaw * 0.34f); pose.turn(neck2, a * 0.42f, yaw * 0.30f); pose.turn(head, a * -0.40f + extra, yaw * 0.42f) } }
@@ -141,7 +146,7 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
         val stride = legLength * (if (bird) 1.5f else if (bound) mix(1.9f, 3.6f, running) else mix(1.55f, 2.7f, running)); if (act != Act.FLY && swim < 0.5f) phase += speed * dt / max(0.05f, stride) else phase += dt * 1.6f
         val duty = if (bound) mix(0.56f, 0.42f, running) else mix(0.66f, 0.44f, running); val a = phase * TAU
         val lively = mix(0.4f, 1f, vigor)
-        hop = if (bound) max(0f, sin(a + 0.6f)) * moving * legLength * mix(0.22f, 0.5f, running) else running * abs(sin(a)) * legLength * 0.10f
+        hop = if (bound) max(0f, sin(a + 0.6f)) * moving * legLength * mix(0.15f, 0.28f, running) else running * abs(sin(a)) * legLength * 0.10f
         val bob = if (bound) 0f else sin(a * 2) * 0.028f * legLength * moving
         // 몸통
         val drop = hind * legLength; val frontDelta = (fore - hind) * legUnit(); val lean = if (bird) 0f else atan2(frontDelta, bodyLength); val neckUp = lean + (if (bird) 0f else pitch)
@@ -152,12 +157,13 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
         p.at[root].set(0f, 0f, 0f); val lift = at.y + rootRest.y * scale - drop + bob + hop
         val rz = rootRest.z * scale; p.at[root].set(at.x + sin(yaw) * rz, lift, at.z + cos(yaw) * rz)
         val sway = sin(a) * 0.05f * moving * (if (bound) 0f else 1f) + (if (swim > 0.1f) sin(life * 6) * 0.14f * swim * clamp(speed * 2) else 0f); val arc = clamp(turning * 0.22f, -0.3f, 0.3f)
-        p.turn(spine, flex * 0.9f + tuck * 0.06f * (if (bird) 0f else 1f), arc * 0.5f + sway + curl * (if (bird) 0f else 0.34f)); p.turn(chest, flex * 0.8f, arc * 0.5f - sway + curl * (if (bird) 0f else 0.36f))
+        p.turn(spine, flex * 0.9f + tuck * 0.06f * (if (bird) 0f else 1f), arc * 0.5f + sway + curl * (if (bird) 0f else 0.60f)); p.turn(chest, flex * 0.8f, arc * 0.5f - sway + curl * (if (bird) 0f else 0.62f))
         val breath = sin(life * (if (act == Act.SLEEP) 1.5f else mix(2.2f, 7f, running))) * (if (act == Act.SLEEP) 0.020f else 0.011f); p.puff[spine] = 1 + breath; p.puff[chest] = 1 + breath * 0.7f
         // 목은 몸이 기울어도 머리를 수평으로 지키고, 할 일에 따라 숙인다.
         val nod = (if (bird) 0f else sin(a * 2 + 0.7f) * 0.045f * moving) + droop; val level = -neckUp * (1 - smooth(0.05f, 0.4f, bend)) * 0.92f
-        bendNeck(bend, headYaw + curl * (if (bird) 2.3f else 0.9f), 0f); val stretch = running * (if (bird) 0f else 0.30f) + flying * 0.5f
+        bendNeck(bend, headYaw + curl * (if (bird) 2.3f else 1.35f), 0f); val stretch = running * (if (bird) 0f else 0.30f) + flying * 0.5f
         addPitch(neck1, level * 0.5f + nod + stretch + headPitch * 0.25f + flex * -0.5f); addPitch(neck2, level * 0.3f + headPitch * 0.25f); addPitch(head, level * 0.2f - stretch * 0.9f + headPitch * 0.5f - droop * 0.35f - (if (bird) birdBow * 0.0f else 0f) + curl * (if (bird) 0.5f else 0f))
+        val out = mix(1f, reachLong, smooth(0.35f, 0.95f, bend / max(0.1f, reachAngle)) * (if (act == Act.SLEEP) 0f else 1f)); p.reach[neck1] = out; p.reach[neck2] = out
         if (species.mesh == "heron" && flying > 0.01f) { addPitch(neck1, -1.0f * flying); addPitch(neck2, 1.55f * flying); addPitch(head, -0.6f * flying) } // 왜가리는 목을 접고 난다.
         if (jaw >= 0) { val chew = if (act == Act.GRAZE) max(0f, sin(life * 9f)) * 0.13f else if (act == Act.DRINK) max(0f, sin(life * 12f)) * 0.10f else 0f; p.turn(jaw, chew) }
         // 귀와 눈과 꼬리

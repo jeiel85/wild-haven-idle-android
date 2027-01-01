@@ -5,7 +5,7 @@ void main(){
 #ifndef GRASS
   if(vUv.z>.5){ vec4 t=texture(tLeaf,vUv.xy,-.5); if(t.r<.45) discard; c*=.42+.86*t.g; }
   if(!gl_FrontFacing&&a<.4) n=-n;
-  if(a>.9){ float w=mix(.35,2.6,uAir.w); finish(c*c*w*vec3(1.2,.92,.55)*(.9+.1*sin(uTime*1.7)),vWorld); return; }
+  if(a>.9){ vec3 day=vec3(.10,.13,.14)*.6+uSky*(.10+.35*pow(1.-max(dot(n,v),0.),3.)); finish(mix(day,c*c*2.6*vec3(1.2,.92,.55)*(.9+.1*sin(uTime*1.7)),smoothstep(.05,.75,uAir.w)),vWorld); return; }
   if(a<.1){ vec3 w=vWorld; float g=texture(tNoise,vec2((w.x+w.z)*.9,w.y*.13)).g,h=texture(tNoise,vec2((w.x-w.z)*2.1,w.y*.3)).b; c*=.62+.52*g+.22*h; }
   if(a>.2&&a<.3){ float g=texture(tNoise,vWorld.xz*.55+vWorld.y*.2).g; c*=.72+.5*g; c=mix(c,vec3(.13,.20,.055)*(.7+.6*g),smoothstep(.35,.8,n.y+(g-.5)*.7)*smoothstep(.1,.6,vLife)*.85); }
 #endif

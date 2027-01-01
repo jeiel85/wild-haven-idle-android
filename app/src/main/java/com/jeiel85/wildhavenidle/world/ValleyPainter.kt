@@ -81,7 +81,7 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
     }
 
     private fun ready(p: Program, s: Scene, view: FloatArray): Program {
-        stage.share(p, s, view); gl.bindTexture(4, maskT); p.i("tMask", 4); gl.bindTexture(6, leafT); p.i("tLeaf", 6); p.fv("uGrow", s.grow, 12); p.v4v("uBody", s.bodies, Scene.BODIES); return p
+        stage.share(p, s, view); gl.bindTexture(4, maskT); p.i("tMask", 4); gl.bindTexture(6, leafT); p.i("tLeaf", 6); p.fv("uGrow", s.grow, 12); p.v4v("uBody", s.bodies, Scene.BODIES); p.v4v("uClear", s.clear, 1); return p
     }
 
     private fun ground(s: Scene, p: Program, view: FloatArray) {
@@ -107,7 +107,7 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
                 var live = hi - k.starts[c]
                 if (small) live = (live * part * (if (near) 1f else 0.72f)).toInt()
                 if (live <= 0) continue
-                if (!bound) { gl.bindVertexArray(k.vao); gl.bindBuffer(Gl.ARRAY, k.spots); bound = true }
+                if (!bound) { gl.bindVertexArray(k.vao); gl.bindBuffer(Gl.ARRAY, k.spots); p.f("uTall", k.tall); bound = true }
                 val o = k.starts[c] * 12
                 gl.attribute(3, 3, Gl.SHORT, false, 12, o, 1); gl.attribute(4, 4, Gl.UNSIGNED_BYTE, true, 12, o + 6, 1); gl.attribute(5, 2, Gl.UNSIGNED_BYTE, false, 12, o + 10, 1)
                 gl.drawElementsInstanced(k.indexCount, 0, live)
