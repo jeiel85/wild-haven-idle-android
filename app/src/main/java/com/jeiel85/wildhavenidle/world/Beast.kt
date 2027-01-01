@@ -22,6 +22,8 @@ class Beast(val name: String, data: ByteBuffer) {
     val head: Array<Vec>
     val vertices: ByteBuffer
     val indices: ByteBuffer
+    /** 털이 있는 삼각형의 꼭짓점 수. 눈, 코, 수염처럼 털이 없는 조각은 그 뒤에 모여 있어 털을 겹쳐 그릴 때 뺀다. */
+    val furry: Int
 
     init {
         data.order(ByteOrder.LITTLE_ENDIAN); data.position(0)
@@ -34,6 +36,9 @@ class Beast(val name: String, data: ByteBuffer) {
         }
         bones = names
         vertices = slice(data, vertexCount * STRIDE); indices = slice(data, indexCount * 2)
+        fun bare(i: Int) = vertices.get((indices.getShort(i * 2).toInt() and 0xFFFF) * STRIDE + 15) <= 2
+        var k = indexCount; while (k > 0 && bare(k - 1) && bare(k - 2) && bare(k - 3)) k -= 3
+        furry = k
     }
 
     private fun slice(data: ByteBuffer, size: Int): ByteBuffer {
@@ -43,13 +48,15 @@ class Beast(val name: String, data: ByteBuffer) {
     fun bone(name: String): Int = bones.indexOf(name)
     /** 눈알의 한가운데(오른쪽 눈은 x를 뒤집은 자리)와 반지름, 그리고 눈꺼풀이 될 눈가의 빛깔. */
     val eye = FloatArray(4); val lid = FloatArray(3)
+    /** 왼쪽 눈이 보는 쪽. 눈알의 첫 꼭짓점이 눈동자 한가운데다. */
+    val gaze = Vec(0f, 0f, 1f)
 
     init {
         val b = bone("eyeL"); if (b >= 0) {
-            val h = head[b]; var r = 0f; val skin = FloatArray(4)
+            val h = head[b]; var r = 0f; val skin = FloatArray(4); var pole = -1
             for (pass in 0..1) for (i in 0 until vertexCount) {
                 val o = i * STRIDE; val x = abs(vertices.getFloat(o)) - abs(h.x); val y = vertices.getFloat(o + 4) - h.y; val z = vertices.getFloat(o + 8) - h.z; val d = sqrt(x * x + y * y + z * z); val glossy = (vertices.get(o + 19).toInt() and 255) > 229
-                if (pass == 0) { if (glossy && vertices.get(o + 20).toInt() == b) r = max(r, d) } else if (!glossy && d > r * 1.5f && d < r * 3.2f) { for (k in 0..2) skin[k] += (vertices.get(o + 16 + k).toInt() and 255) / 255f; skin[3] += 1f }
+                if (pass == 0) { if (glossy && vertices.get(o + 20).toInt() == b) { if (pole < 0) { pole = i; gaze.set(x / d, y / d, z / d) }; r = max(r, d) } } else if (!glossy && d > r * 1.5f && d < r * 3.2f) { for (k in 0..2) skin[k] += (vertices.get(o + 16 + k).toInt() and 255) / 255f; skin[3] += 1f }
             }
             eye[0] = abs(h.x); eye[1] = h.y; eye[2] = h.z; eye[3] = r; for (k in 0..2) lid[k] = skin[k] / max(1f, skin[3])
         }

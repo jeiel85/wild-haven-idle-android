@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val gl = DeskGl(); val files = Folder(File("app/src/main/assets/world")); val stage = Stage(gl, files)
     // "and"로 여러 장면을 이어 적으면 한 번 켠 김에 모두 그린다.
     val jobs = ArrayList<ArrayList<String>>().apply { add(ArrayList()) }; for (x in args) if (x == "and") jobs.add(ArrayList()) else jobs.last().add(x)
-    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "head" -> head(gl, files, stage, args.drop(1)); "watch" -> watch(gl, files, args.drop(1)); "scene" -> scene(gl, files, stage, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
+    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "busts" -> busts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); "head" -> head(gl, files, stage, args.drop(1)); "watch" -> watch(gl, files, args.drop(1)); "scene" -> scene(gl, files, stage, args.drop(1)); "faces" -> faces(gl, files, stage, args.drop(1)); "places" -> places(gl, files, stage, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
     check(gl.error() == 0) { "GL 오류" }
 }
 
@@ -105,6 +105,20 @@ private fun watch(gl: DeskGl, files: Source, a: List<String>) {
     v.stage.render(v.scene, frame, w, h); gl.save(frame, w, h, File(out, "${a[0]}.png")); println("${a[1]} ${a[2]} %.0f초".format(t))
 }
 
+/** 머리를 가까이서 앞, 비스듬히, 옆: busts fox,bear [시각] [감은 정도]. 모형을 다듬을 때 본다. */
+private fun busts(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
+    val w = 480; stage.resize(w * 2, w * 2); stage.samples = 4; val to = gl.texture(w, w, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, w, to, 0, false)
+    for (n in a[0].split(',')) {
+        val b = Beast(n, files.open("$n.beast")); val s = Scene(); s.light.set(a.getOrNull(1)?.toFloat() ?: 9f); val pose = Pose(b); val c = Cast(b, pose); s.cast += c; c.radius = b.head.maxOf { it.y } * 0.75f; c.lid = a.getOrNull(2)?.toFloat() ?: 0f
+        val eye = b.eye; val jaw = b.head[b.bone("jaw")]; val h = b.head[b.bone("head")]; val size = maxOf(eye[0] * 2f, kotlin.math.abs(jaw.z - b.head[b.bone("neck2")].z)) * (if (b.bone("earL") >= 0) 4.3f else 3.2f); val sun = kotlin.math.atan2(s.light.sun.x, s.light.sun.z)
+        for ((i, view) in listOf(0.12f, 0.75f, 1.45f).withIndex()) {
+            pose.reset(); Quat.identity(pose.world, 0); pose.at[0].set(b.head[0]); pose.solve(); pose.bake(1f); val v = if (sun > 0) view else -view
+            s.eye.look.set(0f, eye[1], (eye[2] + h.z) / 2); s.eye.at.set(sin(v) * size * 3f, eye[1] + size * .35f, s.eye.look.z + cos(v) * size * 3f); s.eye.fov = 0.34f; s.eye.blur = 0f
+            stage.render(s, frame, w, w); gl.save(frame, w, w, File(out, "bust/$n-$i.png"))
+        }
+    }
+}
+
 /** 도감에 넣는 얼굴: faces 크기 [id,id…]. 되살아난 골짜기의 제자리에서 찍는다. 종마다 몸을 얼마나 돌려 어디까지 담을지만 다르다. */
 private fun faces(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
     val w = a[0].toInt(); stage.resize(w * 2, w * 2); val to = gl.texture(w, w, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, w, to, 0, false); val only = a.getOrNull(1)?.split(',')
@@ -112,7 +126,7 @@ private fun faces(gl: DeskGl, files: Source, stage: Stage, a: List<String>) {
     val how = mapOf("rabbit_001" to listOf(.7f, .45f, 1.6f), "fox_001" to listOf(.6f, .7f, 1.15f), "deer_001" to listOf(.6f, .9f, .98f), "owl_001" to listOf(.25f, .5f, 1.5f), "hedgehog_001" to listOf(.75f, .35f, 2.9f), "squirrel_001" to listOf(.7f, .4f, 1.5f), "raccoondog_001" to listOf(.5f, .7f, 1.15f), "mandarin_001" to listOf(1.1f, .5f, 1.6f), "otter_001" to listOf(.6f, .75f, 1.45f), "kingfisher_001" to listOf(1.0f, .5f, 1.6f), "heron_001" to listOf(1.15f, .88f, .50f), "waterdeer_001" to listOf(.6f, .85f, .8f), "crane_001" to listOf(1.15f, .88f, .50f), "marten_001" to listOf(.6f, .75f, 1.45f), "lynx_001" to listOf(.5f, .75f, 1.0f), "goral_001" to listOf(.6f, .8f, .95f), "bear_001" to listOf(.5f, .75f, 1.0f))
     val valley = stage.valley!!
     for (sp in AllSpecies.list) { if (only != null && sp.id !in only) continue
-        val s = Scene(); s.light.set(8.4f); s.grow.fill(.85f); s.time = 4f; val herd = Herd(valley, files, a.getOrNull(2)?.toInt() ?: if (sp.mesh == "otter") 5 else 11); val c = herd.add(sp.id, true); c.vigor = 1f; val h = how.getValue(sp.id)
+        val s = Scene(); s.light.set(8.4f); s.grow.fill(.85f); s.time = 4f; val herd = Herd(valley, files, a.getOrNull(2)?.toInt() ?: when (sp.mesh) { "otter" -> 5; "rabbit" -> 9; else -> 11 }); val c = herd.add(sp.id, true); c.vigor = 1f; val h = how.getValue(sp.id)
         c.scripted = true; c.hold(); c.begin(if (sp.perches) Act.PERCH else if (sp.floats) Act.STAND else if (sp.id == "squirrel_001") Act.SIT else Act.STAND, 99f); val sunny = kotlin.math.atan2(s.light.sun.x, s.light.sun.z); val cam = 0f; c.yaw = cam + h[0] * (if (sunny > 0) 1f else -1f)
         repeat(150) { c.update(1 / 30f, herd.waterAt(c.at.x, c.at.z), it / 30f); val aim = if (sp.mesh in setOf("heron", "crane", "kingfisher", "mandarin")) c.yaw * .92f else cam + .25f; c.look.set(c.at.x + sin(aim) * 6f, c.at.y + c.tall, c.at.z + cos(aim) * 6f); c.lookFor = 1f }; herd.update(s, 0.001f)
         val head = Vec().set(c.headAt()); val size = c.tall * h[2] / 2; val look = Vec(mix(c.at.x, head.x, h[1]), mix(c.at.y + c.tall * .45f, head.y, h[1]), mix(c.at.z, head.z, h[1])); val d = size / kotlin.math.tan(.17f)

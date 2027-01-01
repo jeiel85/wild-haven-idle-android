@@ -4,6 +4,7 @@ import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.domain.haven.FieldNotes
 import com.jeiel85.wildhavenidle.world.Act
 import com.jeiel85.wildhavenidle.world.AllSpecies
+import com.jeiel85.wildhavenidle.world.Beast
 import com.jeiel85.wildhavenidle.world.Gl
 import com.jeiel85.wildhavenidle.world.Outlook
 import com.jeiel85.wildhavenidle.world.Reel
@@ -58,6 +59,19 @@ class SightsInTheValleyTest {
         println("순간을 담기까지: 가운데 ${times.sorted()[times.size / 2].toInt()}초, 가장 오래 ${times.max().toInt()}초")
         // 부엉이의 낮잠은 낮에만 있다. 밤에 앉아 있으면 해가 뜰 때까지 기다려야 한다.
         assertEquals("골짜기에서 볼 수 없는 순간", emptyList<String>(), missing.filterNot { it.startsWith("owl_001.sleep(21시") })
+    }
+
+    /** 모형을 다시 구웠을 때 눈꺼풀이 감기지 않거나, 털 없는 조각이 털 자리에 섞이는 일을 막는다. */
+    @Test
+    fun everyAnimalHasEyesThatClose() {
+        for (mesh in AllSpecies.list.map { it.mesh }.distinct()) {
+            val b = Beast(mesh, source.open("$mesh.beast")); val g = b.gaze; val e = b.eye
+            assertEquals("$mesh 눈이 보는 쪽", 1f, g.x * g.x + g.y * g.y + g.z * g.z, 0.02f); assertTrue("$mesh 눈알", e[3] > 0.002f)
+            val lids = IntArray(2)
+            for (i in 0 until b.vertexCount) { val o = i * Beast.STRIDE; if ((b.vertices.get(o + 19).toInt() and 255) in 131..152) lids[if (b.vertices.getFloat(o) > 0) 0 else 1]++ }
+            assertTrue("$mesh 눈꺼풀 ${lids.toList()}", lids[0] >= 60 && lids[0] == lids[1])
+            assertTrue("$mesh 털 ${b.furry}/${b.indexCount}", b.furry % 3 == 0 && b.furry in b.indexCount / 3 until b.indexCount)
+        }
     }
 
     /** 처음 켠 사람이 만나는 장면이다. 골짜기는 켤 때마다 다르게 시작하므로 여러 번 본다. */

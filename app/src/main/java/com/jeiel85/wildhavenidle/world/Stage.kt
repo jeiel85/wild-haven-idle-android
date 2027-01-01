@@ -82,7 +82,7 @@ class Stage(private val gl: Gl, private val source: Source) {
     private val mirrorT = gl.texture(MIRROR_W, MIRROR_H, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); private val mirrorF = gl.frame(MIRROR_W, MIRROR_H, mirrorT, 0, true)
     private val flip = FloatArray(16); private val mirrorView = FloatArray(16); private val mirrorInverse = FloatArray(16)
 
-    private class BeastMesh(val vao: Int, val count: Int)
+    private class BeastMesh(val vao: Int)
 
     private fun exists(name: String) = runCatching { source.open(name) }.isSuccess
     private fun read(name: String): String { val b = source.open("glsl/$name"); val a = ByteArray(b.remaining()); b.get(a); return String(a, Charsets.UTF_8) }
@@ -99,7 +99,7 @@ class Stage(private val gl: Gl, private val source: Source) {
     private fun mesh(b: Beast) = meshes.getOrPut(b.name) {
         val vao = gl.vertexArray(); gl.bindVertexArray(vao); gl.buffer(Gl.ARRAY, b.vertices); gl.buffer(Gl.ELEMENTS, b.indices); val s = Beast.STRIDE
         gl.attribute(0, 3, Gl.FLOAT, false, s, 0); gl.attribute(1, 4, Gl.BYTE, true, s, 12); gl.attribute(2, 4, Gl.UNSIGNED_BYTE, true, s, 16)
-        gl.attributeInt(3, 4, Gl.UNSIGNED_BYTE, s, 20); gl.attribute(4, 4, Gl.UNSIGNED_BYTE, true, s, 24); gl.bindVertexArray(0); BeastMesh(vao, b.indexCount)
+        gl.attributeInt(3, 4, Gl.UNSIGNED_BYTE, s, 20); gl.attribute(4, 4, Gl.UNSIGNED_BYTE, true, s, 24); gl.bindVertexArray(0); BeastMesh(vao)
     }
 
     fun resize(w: Int, h: Int) {
@@ -152,8 +152,8 @@ class Stage(private val gl: Gl, private val source: Source) {
             if (layers > 1 && !inView(s.eye.both, c.at, c.radius * 1.6f)) continue
             // 멀수록 털을 덜 겹친다.
             val n = if (layers <= 1) 1 else (layers * clamp(1.5f - d * max(0.35f, s.eye.fov) * 0.05f / max(0.25f, c.radius), 0.28f, 1f)).toInt().coerceAtLeast(3)
-            p.v4v("uBone", c.pose.skin, c.pose.count * 3); p.f("uShells", n.toFloat()); p.f("uFur", if (c.beast.fur > 0) c.beast.fur * c.pose.skinScale else 0f); p.f("uWet", c.wet); p.f("uGlow", c.glow); p.v3("uTint", c.tint); val e = c.beast.eye; p.v4("uEyeAt", e[0], e[1], e[2], e[3]); val k = c.beast.lid; p.v4("uLid", k[0], k[1], k[2], c.lid); p.i("uCoat", COATS[c.beast.name] ?: 0)
-            val m = mesh(c.beast); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(m.count, 0, n)
+            p.v4v("uBone", c.pose.skin, c.pose.count * 3); p.f("uShells", n.toFloat()); p.f("uFur", if (c.beast.fur > 0) c.beast.fur * c.pose.skinScale else 0f); p.f("uWet", c.wet); p.f("uGlow", c.glow); p.v3("uTint", c.tint); p.f("uBody", c.radius * 2.4f); val e = c.beast.eye; p.v4("uEyeAt", e[0], e[1], e[2], e[3]); val k = c.beast.lid; p.v4("uLid", k[0], k[1], k[2], c.lid); p.v3("uGaze", c.beast.gaze); p.i("uCoat", COATS[c.beast.name] ?: 0)
+            val m = mesh(c.beast); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(c.beast.furry, 0, n); if (c.beast.furry < c.beast.indexCount) gl.drawElementsInstanced(c.beast.indexCount - c.beast.furry, c.beast.furry * 2, 1)
         }
         gl.bindVertexArray(0)
     }
