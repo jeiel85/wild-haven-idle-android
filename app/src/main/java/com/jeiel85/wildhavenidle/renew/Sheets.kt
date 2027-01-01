@@ -268,7 +268,7 @@ internal fun TrailSheet(vm: HavenViewModel, state: GameState, now: Long, onClose
         open.forEach { trail ->
             val out = state.expeditions.find { it.animalId == trail.animalId }; val found = state.traces[trail.animalId] ?: 0; val home = t(trail.habitat.title, trail.habitat.titleEn)
             Column(Modifier.fillMaxWidth().hair().padding(vertical = 12.dp).testTag("trail_${trail.animalId}"), Arrangement.spacedBy(10.dp)) {
-                Row(Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Vignette(faceOf(trail.animalId), 72.dp, unmet = true)
                     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
                         Txt(t("${home}에서 온 구조 신호", "A rescue signal from the $home"), size = 17.sp, voice = Voice.BOLD)
