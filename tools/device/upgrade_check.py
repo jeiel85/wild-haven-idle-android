@@ -123,6 +123,11 @@ def animals(text): return {e.split(":")[0]: e.split(":")[1:] for e in text.split
 def place(path, data):
     """0.8.0이 만들어 둔 파일의 내용만 바꾼다. 임자와 권한은 그대로 남는다."""
     (OUT / "push.bin").write_bytes(data); adb("push", str(OUT / "push.bin"), "/data/local/tmp/push.bin"); adb("shell", f"cat /data/local/tmp/push.bin > {path} && rm /data/local/tmp/push.bin"); (OUT / "push.bin").unlink()
+def wide(): i = shot("turning"); return i.width > i.height
+def lie_down():
+    """정말 눕혀졌는지 본다. 화소를 줄여 둔 에뮬레이터는 돌리라는 말을 듣지 않기도 해서, 그때는 화면을 넓적하게 바꾼다."""
+    if not wide(): print("돌리기가 듣지 않아 화면 크기를 바꾼다", flush=True); adb("shell", "wm", "size", "1600x720"); time.sleep(15)
+    need(wide(), "화면이 누웠다")
 def need(ok, text):
     if not ok: shot("stuck"); raise SystemExit("어긋났다: " + text)
     print("맞다:", text, flush=True)
@@ -179,7 +184,7 @@ try:
     adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "ko-KR"); start(); wait("^돌봄$|만에 돌아왔어요", 240); time.sleep(3); shot("13-korean")
     need(not [w for w in words() if "골짜기가 살아났어요" in w or "물이 돌아오는 골짜기" in w], "다시 켜면 바로 골짜기다")
     adb("shell", "settings", "put", "system", "font_scale", "2.0"); time.sleep(8); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "글꼴을 키워도 골짜기를 다시 불러오지 않는다"); shot("14-korean-200"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
-    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(10); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "눕혀도 골짜기를 다시 불러오지 않는다"); shot("15-landscape"); adb("shell", "settings", "put", "system", "user_rotation", "0")
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(10); lie_down(); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "눕혀도 골짜기를 다시 불러오지 않는다"); shot("15-landscape"); adb("shell", "settings", "put", "system", "user_rotation", "0")
     print("\n".join(l for l in adb("shell", "dumpsys", "gfxinfo", PKG).splitlines() if re.search("Total frames|Janky frames:|percentile", l)), flush=True); logs(); print("덮어 깐 릴리스 빌드가 기록을 이어받아 끝까지 됐다", flush=True)
 finally:
     adb("uninstall", PKG, check=False)
