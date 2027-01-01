@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image, ImageStat
 
 OLD, NEW, OUT = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3]); ADB = ["adb"] + (["-s", sys.argv[4]] if len(sys.argv) > 4 else [])
-PKG = "com.jeiel85.wildhavenidle"; HOME = f"/data/data/{PKG}"; SAVE = f"{HOME}/files/datastore/game_state.preferences_pb"; NOT_READY = re.compile(r"Broken pipe|Can't find service|device offline|DeadSystemException")
+PKG = "com.jeiel85.wildhavenidle"; HOME = f"/data/data/{PKG}"; SAVE = f"{HOME}/files/datastore/game_state.preferences_pb"; NOT_READY = re.compile(r"Broken pipe|Can't find service|device offline|DeadSystemException|unable to connect for root|error: closed")
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -42,18 +42,21 @@ def nodes():
 
 
 def wait(pattern, seconds=60):
-    end = time.time() + seconds; seen = []
-    while time.time() < end:
-        seen = nodes() or seen; hit = [n for n in seen if re.search(pattern, n[0])]
+    """[pattern]이 읽힐 때까지 기다린다. [seconds]가 지났고 화면을 세 번 이상 제대로 읽었는데도 없으면 실패다.
+    uiautomator는 창 목록을 1초만 기다리는데, 그림을 CPU로 그리는 에뮬레이터에서는 그보다 늦게 와서 열에 아홉은 빈손이다(끝까지 통과한 실행에서 잰 값).
+    그래서 못 읽은 것은 실패로 세지 않고, 다섯 분 동안 한 번도 못 읽을 때만 멈춘다."""
+    begin = time.time(); seen = []; good = 0
+    while time.time() - begin < (seconds if good >= 3 else max(seconds, 300)):
+        got = nodes(); good += bool(got); seen = got or seen; hit = [n for n in got if re.search(pattern, n[0])]
         if hit: return hit
         time.sleep(1)
     (OUT / "stuck.txt").write_text("\n\n".join((*heard, adb("shell", "dumpsys", "accessibility", check=False), adb("shell", "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mObscuring'", check=False), adb("shell", "top -b -n 1 -m 12", check=False), adb("logcat", "-d", "-v", "time", "-t", "1500", check=False))), encoding="utf8")
-    print("읽기:", heard[0], len(heard[1]), flush=True); shot("stuck"); logs(); raise SystemExit(f'{seconds}초 안에 "{pattern}"이 보이지 않았다. 화면의 글: {[n[0] for n in seen]}')
+    print("읽기:", heard[0], len(heard[1]), flush=True); shot("stuck"); logs(); raise SystemExit(f'{time.time() - begin:.0f}초 동안 화면을 {good}번 읽었지만 "{pattern}"이 없었다. 화면의 글: {[n[0] for n in seen]}')
 
 
 def words():
     """지금 읽히는 글. 못 읽었으면 다시 읽는다."""
-    for _ in range(20):
+    for _ in range(80):
         got = [n[0] for n in nodes()]
         if got: return got
         time.sleep(1)
