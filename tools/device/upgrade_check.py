@@ -72,6 +72,8 @@ def start():
         adb("shell", "am", "start", "-W", "-n", f"{PKG}/.renew.MainActivity")
         time.sleep(5)
         if PKG in front(): return
+        if "Not Responding" in front():  # 막기 전에 이미 떠 있던 홈 화면의 창
+            for _, x, y in [n for n in nodes() if n[0] == "Wait"]: adb("shell", "input", "tap", str(x), str(y))
         print("앱이 앞에 없어 다시 부른다:", front().strip()[-90:], flush=True)
 
 
@@ -127,13 +129,13 @@ def need(ok, text):
 
 
 if f"package:{PKG}" in adb("shell", "pm", "list", "packages", PKG).split(): raise SystemExit("앱이 이미 깔려 있어 멈춘다")
-adb("root"); time.sleep(4); adb("wait-for-device")
+adb("root"); time.sleep(4); adb("wait-for-device"); adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 for _ in range(40):  # 홈 화면이 자리 잡을 때까지
     if "auncher" in front(): break
     time.sleep(3)
 time.sleep(10)
 try:
-    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("logcat", "-c")
+    adb("logcat", "-c")
     # 배포된 0.8.0: 켜서 저장을 만들게 하고, 한참 가꾼 저장을 그 자리에 넣어 0.8.0이 직접 읽고 다시 적게 한다.
     adb("install", "-g", OLD); print("옛 판", re.search(r"versionName=\S+", adb("shell", "dumpsys", "package", PKG))[0], flush=True)
     start(); wait("설정", 120); time.sleep(6); shot("1-old-fresh"); adb("shell", "am", "force-stop", PKG)

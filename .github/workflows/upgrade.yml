@@ -53,6 +53,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: python3 tools/device/upgrade_check.py old.apk new.apk device-check
       - name: Upload what it looked like
