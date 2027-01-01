@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -29,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import com.jeiel85.wildhavenidle.R
 import com.jeiel85.wildhavenidle.core.time.TimeProvider
 import com.jeiel85.wildhavenidle.data.local.GameStateStore
 import com.jeiel85.wildhavenidle.data.model.GameState
@@ -158,6 +161,7 @@ class ScreenGalleryTest {
     private fun shot(name: String) {
         val seen = picture(); File("build/outputs/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { seen.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(TextInk), useUnmergedTree = true).fetchSemanticsNodes().map { Triple(it.boundsInRoot, it.config[TextInk], it) }
+        for ((_, _, node) in texts) node.config.getOrNull(SemanticsProperties.Text).orEmpty().filter { ONE_BUT_MANY.containsMatchIn(it.text) }.forEach { weak += "$name: 하나인데 복수형 (${it.text})" }
         hideText = true; run(250); val bare = picture(); hideText = false; run(250)
         for ((box, ink, _) in texts) {
             val (color, size) = ink; val x0 = box.left.toInt().coerceAtLeast(0); val x1 = box.right.toInt().coerceAtMost(bare.width); val y0 = box.top.toInt().coerceAtLeast(0); val y1 = box.bottom.toInt().coerceAtMost(bare.height)
@@ -220,6 +224,7 @@ class ScreenGalleryTest {
 
     /** 스토어 등록정보에 올릴 화면(9:16). store-graphics/screenshots.py가 가져간다. */
     private fun storeShots(tongue: String) {
+        assertEquals(if (tongue == "ko") "와일드 헤이븐" else "Wild Haven", rule.activity.getString(R.string.app_name))
         show(thirdDay(), back = "store_home"); val painted = world as PaintedWorld
         fun turn(name: String) { painted.turn("store_$name"); run(500) }
         world.glance = Glance(listOf(Mark("deer_001", .30f, .27f, Act.STAND, false, .1f), Mark("fox_001", .61f, .40f, Act.SIT, true, .1f)), 0f, 9f, 0, null, 0f, null, null, 0f); run(500); shot("store_${tongue}_1")
@@ -402,6 +407,7 @@ class ScreenGalleryTest {
 
     companion object {
         private val measured = ArrayList<Triple<String, Float, String>>()
+        private val ONE_BUT_MANY = Regex("(?<![\\d.,])1 (notes|animals)\\b")
         @JvmStatic @AfterClass fun report() {
             File("build/outputs/screens").apply { mkdirs() }.resolve("contrast.txt").writeText("글 ${measured.size}곳, 화면 ${measured.map { it.first }.toSet().size}장\n" + measured.groupBy { it.first }.entries.sortedBy { it.key }.joinToString("\n") { (k, v) -> "$k  글 ${v.size}곳, 가장 낮은 곳 ${v.minBy { it.second }.third}" })
         }

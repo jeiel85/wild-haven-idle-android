@@ -74,11 +74,11 @@ internal fun Notebook(state: GameState, now: Long, files: File, start: String?, 
                 }
             }
             items(list, key = { it.id }) { w ->
-                val wild = w.currentStage == RecoveryStage.RETURNED_TO_WILD; val notes = FieldNotes.of(w.id).count { it.id in state.sights }
+                val wild = w.currentStage == RecoveryStage.RETURNED_TO_WILD; val notes = FieldNotes.of(w.id).count { it.id in state.sights }; val noted = if (notes == 1) "1 note" else "$notes notes"
                 Column(Modifier.clickable(role = Role.Button) { open = w.id }.testTag("page_${w.id}"), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
                     Image(painterResource(faceOf(w.id)), null, Modifier.fillMaxWidth().aspectRatio(1f).clip(PebbleShape), contentScale = ContentScale.Crop, colorFilter = if (w.isDiscovered) null else UnmetFilter)
                     Txt(if (w.isDiscovered) t(w.name, w.nameEn) else t("아직 몰라요", "Not met yet"), voice = Voice.BOLD, color = if (w.isDiscovered) Tint.Mist else Tint.Haze, align = TextAlign.Center)
-                    if (w.isDiscovered) Txt(if (wild) t("야생 · 기록 $notes", "Wild · $notes notes") else t("${w.stage}단계 · 기록 $notes", "Stage ${w.stage} · $notes notes"), size = 13.sp, color = if (wild) Tint.Water else Tint.Haze, align = TextAlign.Center)
+                    if (w.isDiscovered) Txt(if (wild) t("야생 · 기록 $notes", "Wild · $noted") else t("${w.stage}단계 · 기록 $notes", "Stage ${w.stage} · $noted"), size = 13.sp, color = if (wild) Tint.Water else Tint.Haze, align = TextAlign.Center)
                 }
             }
         }
