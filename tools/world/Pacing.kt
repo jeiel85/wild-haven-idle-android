@@ -48,6 +48,7 @@ private fun play(name: String, days: Double, awake: (Long) -> Boolean) = runBloc
     val back = store.s.protectedAnimals.count { it.returnedToWildAt != null }
     println("\n== $name: 손에 든 시간 ${held / 60}분(곁에 ${sat / 60}분), 방문 $visit, 만난 ${store.s.protectedAnimals.size}, 돌아감 $back, 소식 ${store.s.families.values.sum()}/51, 기록 ${store.s.sights.size}/51, 돌봄 $cares, 초당 %.3g, 목표 ${store.s.goalIndex}/${Goals.all.size}".format(HavenEconomy.production(store.s)))
     lines.forEach(::println)
+    println("  남은 기록: " + store.s)
     println("  소식 사이(손 분): 가운데 %.1f, 가장 긴 %.1f / 15초 넘게 할 일이 없던 시간 %.1f%%, 가장 길게 ${longIdle}초 / 새 소식이 없던 방문 ${quiet.size}번 $quiet".format(gaps.sorted()[gaps.size / 2] / 60.0, gaps.max() / 60.0, idle * 100.0 / held))
 }
 

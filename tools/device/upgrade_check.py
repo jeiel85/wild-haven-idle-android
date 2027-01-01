@@ -27,9 +27,12 @@ def adb(*a, check=True, raw=False):
 def shot(name): (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True)); print("그림", name, flush=True); return Image.open(OUT / f"{name}.png").convert("RGB")
 
 
+heard = ("", "")  # 마지막으로 화면을 읽을 때 도구가 한 말과 받은 것. 막혔을 때 남긴다.
+
+
 def nodes():
     """화면에 보이는 글과 그 자리. 너무 바빠 읽을 수 없으면 비어 있다."""
-    adb("shell", "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml", check=False); text = adb("exec-out", "cat", "/sdcard/w.xml", check=False)
+    global heard; said = adb("shell", "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml 2>&1", check=False); text = adb("exec-out", "cat", "/sdcard/w.xml", check=False); heard = (said.strip(), text)
     if "<hierarchy" not in text: return []
     found = []
     for n in ET.fromstring(text[text.index("<hierarchy"):text.rindex(">") + 1]).iter("node"):
@@ -44,7 +47,8 @@ def wait(pattern, seconds=60):
         seen = nodes() or seen; hit = [n for n in seen if re.search(pattern, n[0])]
         if hit: return hit
         time.sleep(1)
-    shot("stuck"); logs(); raise SystemExit(f'{seconds}초 안에 "{pattern}"이 보이지 않았다. 화면의 글: {[n[0] for n in seen]}')
+    (OUT / "stuck.txt").write_text("\n\n".join((*heard, adb("shell", "dumpsys", "accessibility", check=False), adb("shell", "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mObscuring'", check=False), adb("shell", "top -b -n 1 -m 12", check=False), adb("logcat", "-d", "-v", "time", "-t", "1500", check=False))), encoding="utf8")
+    print("읽기:", heard[0], len(heard[1]), flush=True); shot("stuck"); logs(); raise SystemExit(f'{seconds}초 안에 "{pattern}"이 보이지 않았다. 화면의 글: {[n[0] for n in seen]}')
 
 
 def tap(pattern, seconds=60, pick=-1): label, x, y = wait(pattern, seconds)[pick]; adb("shell", "input", "tap", str(x), str(y)); print("눌렀다:", label.replace("\n", " "), flush=True)
