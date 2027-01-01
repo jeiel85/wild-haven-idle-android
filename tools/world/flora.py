@@ -299,15 +299,21 @@ def scatter():
     for x,z,t,cc in((-3.1,5.6,.16,CLINIC_),(-7.6,5.4,.34,CLINIC_),(2.4,2.5,.22,TRAIL),(-9.6,1.0,.45,TRAIL),(10.2,1.3,.62,TRAIL),(18.6,4.3,.3,HIDE)): put('lantern',one(x,z),T_,(1,1),cc,(t,t),.02,yaw=g.uniform(0,6))
     for x,z,y in((-8.8,-.9,.5),(3.6,-9.6,1.2),(12.3,-8.6,2.2),(-19.4,2.6,.2),(19.2,-9.4,2.7),(-26.4,-11.6,.4)): put('log',one(x,z),T_,(.8,1.1),FOREST,(0,0),.03,yaw=y)
     return {k:(np.concatenate(v) if v else np.zeros((0,9))) for k,v in S.items()}
-CX,CB=16,2
+ZB=[-30.,-17.,-11.,-5.,2.,14.]; CX,CB=30,len(ZB)-1 # 가로 서른 칸, 앞뒤 다섯 띠
+LEAFY={'pine','fir','farfir','farbrd','oak','oak2','birch','maple','willow','shrub','berry','azalea','fern'}
+def loose(k,t,nv):
+    # 따로 떨어진 작은 조각(잎, 바늘잎, 꽃잎)을 골라 섞는다. 멀리 있을 때 앞쪽 몫만 그리려는 것이다.
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    e=np.concatenate([t[:,[0,1]],t[:,[1,2]]]); _,lab=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(nv,nv)),directed=False); c=lab[t[:,0]]; n=np.bincount(c,minlength=lab.max()+1)
+    return ((n[c]<=4) if k in LEAFY else np.zeros(len(t),bool)),np.random.default_rng(5).permutation(lab.max()+1)[c]
 def main():
     kinds(); S=scatter(); tot=0
     with open(OUT+'/flora.bin','wb') as o:
-        o.write(struct.pack('<4sIII',b'WHF1',len(K),CX,CB))
+        o.write(struct.pack('<4sIII',b'WHF1',len(K),CX,CB)); o.write(struct.pack('<%df'%len(ZB),*ZB))
         for k,m in K.items():
-            v,n,w,cl,mt,t=m.done(); nv=len(v); assert nv<65536,(k,nv); rad=np.abs(v[:,[0,2]]).max(); rec=np.zeros(nv,np.dtype([('p','<f4',3),('n','i1',4),('c','u1',4)])); rec['p']=v; rec['n'][:,:3]=np.round(un(n)*127); rec['n'][:,3]=np.round(np.clip(w/1.3,0,1)*127); rec['c'][:,:3]=np.round(np.clip(cl,0,1)*255); rec['c'][:,3]=np.round(mt*255)
-            s=S[k]; cx=np.clip(((s[:,0]-X0)/(X1-X0)*CX).astype(int),0,CX-1); cb=(s[:,2]<-8).astype(int); cell=cx*CB+cb; i=np.lexsort((s[:,6],cell)); s,cell=s[i],cell[i]; cnt=np.bincount(cell,minlength=CX*CB)
+            v,n,w,cl,mt,t=m.done(); nv=len(v); card,lot=loose(k,t,nv); body=t[~card]; lv=t[card]; lv=lv[np.argsort(lot[card],kind='stable')]; t=np.concatenate([body,lv]); assert nv<65536,(k,nv); rad=np.abs(v[:,[0,2]]).max(); rec=np.zeros(nv,np.dtype([('p','<f4',3),('n','i1',4),('c','u1',4)])); rec['p']=v; rec['n'][:,:3]=np.round(un(n)*127); rec['n'][:,3]=np.round(np.clip(w/1.3,0,1)*127); rec['c'][:,:3]=np.round(np.clip(cl,0,1)*255); rec['c'][:,3]=np.round(mt*255)
+            s=S[k]; cx=np.clip(((s[:,0]-X0)/(X1-X0)*CX).astype(int),0,CX-1); cb=np.clip(np.searchsorted(ZB,s[:,2])-1,0,CB-1); cell=cx*CB+cb; i=np.lexsort((s[:,6],cell)); s,cell=s[i],cell[i]; cnt=np.bincount(cell,minlength=CX*CB)
             q=np.zeros(len(s),np.dtype([('p','<i2',3),('a','u1',4),('b','u1',2)])); q['p']=np.round(s[:,:3]*400); q['a'][:,0]=np.round(s[:,3]*255); q['a'][:,1]=np.round(s[:,4]*100); q['a'][:,2]=np.round(s[:,6]*255); q['a'][:,3]=np.round(s[:,7]*255); q['b'][:,0]=s[:,5]; q['b'][:,1]=np.round(s[:,8]*100)
-            o.write(struct.pack('<8sIIIff',k.encode(),nv,len(t)*3,len(s),rad,v[:,1].max())); o.write(rec.tobytes()); o.write(t.astype('<u2').tobytes()+b'\0'*((len(t)*6)%4)); o.write(cnt.astype('<u4').tobytes()); o.write(q.tobytes()); tot+=len(t)*len(s); print(f'{k:8s} 점 {nv:6d} 삼각형 {len(t):6d} 포기 {len(s):6d}')
+            o.write(struct.pack('<8sIIIIff',k.encode(),nv,len(t)*3,len(body)*3,len(s),rad,v[:,1].max())); o.write(rec.tobytes()); o.write(t.astype('<u2').tobytes()+b'\0'*((len(t)*6)%4)); o.write(cnt.astype('<u4').tobytes()); o.write(q.tobytes()); tot+=len(t)*len(s); print(f'{k:8s} 점 {nv:6d} 삼각형 {len(t):6d} 포기 {len(s):6d}')
     print('모두 삼각형',tot//1000,'천',os.path.getsize(OUT+'/flora.bin')//1024,'KB')
 if __name__=='__main__': main()

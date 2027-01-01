@@ -4,6 +4,8 @@ package com.jeiel85.wildhavenidle.world
 class Motes {
     /** 거두는 빛의 자리와 크기. 크기가 0이면 그리지 않는다. */
     val lights = FloatArray(LIGHTS * 4); var lightCount = 0
+    /** 금빛인 것의 자리를 비트로 적는다. */
+    var goldMask = 0
     /** 나비의 자리와 방향. 첫째는 잡으면 생산이 늘어나는 금빛 나비다. */
     val wings = FloatArray(WINGS * 4); var wingCount = 0
     companion object { const val LIGHTS = 32; const val WINGS = 8 }
@@ -25,7 +27,7 @@ class MotePainter(private val gl: Gl, private val stage: Stage) {
         go(0, (90 * rich).toInt(), mix(0.5f, 1f, life), true); go(1, (54 * rich).toInt(), l.night * life, true)
         val m = s.motes
         if (m.wingCount > 0) { m.wings.copyInto(spots); p.v4v("uSpot", spots, Motes.LIGHTS); go(3, m.wingCount, 1f, false) }
-        if (m.lightCount > 0) { m.lights.copyInto(spots); p.v4v("uSpot", spots, Motes.LIGHTS); go(2, m.lightCount, 1f, false) }
+        if (m.lightCount > 0) { m.lights.copyInto(spots); p.v4v("uSpot", spots, Motes.LIGHTS); p.i("uGold", m.goldMask); go(2, m.lightCount, 1f, false) }
         gl.bindVertexArray(0); gl.depthMask(true); gl.disable(Gl.BLEND); gl.enable(Gl.CULL_FACE)
     }
 }

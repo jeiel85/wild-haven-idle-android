@@ -77,7 +77,7 @@ class Stage(private val gl: Gl, private val source: Source) {
     private var half = 0; private var halfT = 0; private var half2 = 0; private var half2T = 0; private var glowF = 0; private var glowT = 0; private var sw = 0; private var sh = 0
     private val shadow = FloatArray(16); private val shadowView = FloatArray(16); private val shadowProjection = FloatArray(16)
     /** 느린 기기에서 줄이는 것: 여러 번 찍는 가장자리, 털의 겹, 풀의 수. */
-    var samples = 4; var shells = 14; var lush = 1f; var reflections = true
+    var samples = 4; var shells = 14; var lush = 1f; var leaves = 1f; var reflections = true
     private val mirrorT = gl.texture(MIRROR_W, MIRROR_H, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); private val mirrorF = gl.frame(MIRROR_W, MIRROR_H, mirrorT, 0, true)
     private val flip = FloatArray(16); private val mirrorView = FloatArray(16); private val mirrorInverse = FloatArray(16)
 
@@ -119,7 +119,7 @@ class Stage(private val gl: Gl, private val source: Source) {
     }
 
     fun render(s: Scene, to: Int, w: Int, h: Int) {
-        s.eye.settle(width.toFloat() / height); aimShadow(s); planesOf = null
+        valley?.triangles = 0; s.eye.settle(width.toFloat() / height); aimShadow(s); planesOf = null
         gl.bindTexture(0, noise)
         gl.enable(Gl.DEPTH_TEST); gl.enable(Gl.CULL_FACE); gl.cull(Gl.BACK); gl.depthFunc(Gl.LEQUAL); gl.depthMask(true); gl.disable(Gl.BLEND)
         gl.bindFrame(shadowFrame, SHADOW, SHADOW); gl.clear(0f, 0f, 0f, 0f, color = false)

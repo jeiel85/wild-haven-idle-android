@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val gl = DeskGl(); val files = Folder(File("app/src/main/assets/world")); val stage = Stage(gl, files)
     // "and"로 여러 장면을 이어 적으면 한 번 켠 김에 모두 그린다.
     val jobs = ArrayList<ArrayList<String>>().apply { add(ArrayList()) }; for (x in args) if (x == "and") jobs.add(ArrayList()) else jobs.last().add(x)
-    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); else -> error("모르는 장면: ${args[0]}") }
+    for (args in jobs) when (args[0]) { "beasts" -> beasts(gl, files, stage, args.drop(1)); "view" -> view(gl, stage, args.drop(1)); "act" -> acts(gl, files, stage, args.drop(1)); "live" -> live(gl, files, stage, args.drop(1)); "reel" -> reel(gl, files, stage, args[1], args.drop(2)); "film" -> film(gl, files, args.drop(1)); else -> error("모르는 장면: ${args[0]}") }
     check(gl.error() == 0) { "GL 오류" }
 }
 
@@ -36,7 +36,7 @@ private fun view(gl: DeskGl, stage: Stage, a: List<String>) {
     val s = Scene(); val land = stage.valley!!.land; val x = a[1].toFloat(); val z = a[2].toFloat(); val d = a[3].toFloat(); s.light.set(a.getOrNull(4)?.toFloat() ?: 8f); s.grow.fill(a.getOrNull(5)?.toFloat() ?: 1f); s.time = 12.3f
     val el = a.getOrNull(6)?.toFloat() ?: 0.34f; val y = land.height(x, z); s.eye.look.set(x, y + 0.5f, z); s.eye.at.set(x, y + 0.5f + sin(el) * d, z + cos(el) * d); s.eye.fov = 0.84f; s.eye.depth = d * 0.25f; s.eye.falloff = 30f
     s.mirrorLevel = if (x > 15) -Region.drought(s.grow, x) else land.level(x, -5.5f).let { if (it == Land.NONE) 1f else it } - Region.drought(s.grow, x)
-    val t = System.nanoTime(); repeat(3) { stage.render(s, frame, w, h) }; gl.finish(); println("${(System.nanoTime() - t) / 3_000_000f} ms"); gl.save(frame, w, h, File(out, "${a[0]}.png"))
+    val t = System.nanoTime(); a.getOrNull(8)?.split(',')?.let { q -> stage.lush = q[0].toFloat(); stage.leaves = q[1].toFloat(); stage.shells = q[2].toInt(); stage.reflections = q[3] == "1" }; repeat(3) { stage.render(s, frame, w, h) }; stage.valley!!.tally = HashMap(); stage.render(s, frame, w, h); val top = stage.valley!!.tally!!.entries.sortedByDescending { it.value }.take(9).joinToString { it.key + " " + it.value / 1000 }; gl.finish(); println(top); println("${a[0]} ${(System.nanoTime() - t) / 3_000_000f} ms, 식물 삼각형 ${stage.valley!!.triangles / 1000}천"); gl.save(frame, w, h, File(out, "${a[0]}.png"))
 }
 
 /** 몸짓 보기: act 이름 종(메시) 할일 [걷는 빠르기 0/1/2] — 0.12초 간격 여섯 장을 옆으로 붙인다. */
@@ -85,4 +85,14 @@ private fun reel(gl: DeskGl, files: Source, stage: Stage, name: String, a: List<
         }
     }
     println("$n 장")
+}
+
+/** 연출 보기: film 이름 REEL 대상 되살아난정도 장수 [너비x높이] [초당 장수: 적으면 모두 저장해 영상으로] — 고르게 나눈 장면을 옆으로 붙인다. */
+private fun film(gl: DeskGl, files: Source, a: List<String>) {
+    val v = Valley(gl, files, 9f, kotlin.random.Random(4)); val (w, h) = (a.getOrNull(5) ?: "270x585").split('x').map { it.toInt() }; v.resize(w, h); val to = gl.texture(w, h, Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE, null, Gl.LINEAR, Gl.CLAMP); val frame = gl.frame(w, h, to, 0, false)
+    val g = a[3].toFloat(); val kind = Reel.valueOf(a[1]); val id = a[2]; v.sync(Outlook(FloatArray(12) { g }, booleanArrayOf(true, kind != Reel.INTRO && id != "wetland_001", kind != Reel.INTRO && id != "mountain_001"), AllSpecies.list.filter { kind != Reel.INTRO || it.id == "rabbit_001" }.map { Resident(it.id, if (it.id == id || kind == Reel.INTRO) 0f else 0.9f, it.id == "fox_001", 3) }), true)
+    val dt = 1 / 30f; repeat(240) { v.update(dt) }; val n = a[4].toInt(); v.play(kind, id); val frames = ArrayList<java.awt.image.BufferedImage>(); var t = 0; val every = a.getOrNull(6)?.toInt() ?: 0; if (every > 0) File(out, a[0]).apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+    val seconds = mapOf(Reel.INTRO to 9.5f, Reel.WELCOME to 11f, Reel.RESCUE to 6.2f, Reel.RELEASE to 13f, Reel.OPEN to 8f, Reel.FINALE to 14f).getOrDefault(kind, 5f); val total = (seconds * 30).toInt(); var next = 3
+    while (t < total) { v.update(dt); t++; val snap = t >= next; if (snap || every > 0) { v.stage.render(v.scene, frame, w, h); val f = if (every > 0) File(out, "${a[0]}/%04d.jpg".format(t - 1)) else File(out, "tmp-${a[0]}.png"); gl.save(frame, w, h, f); if (snap) { frames += ImageIO.read(f); next += total / n } } }
+    val sheet = java.awt.image.BufferedImage(w * frames.size, h, java.awt.image.BufferedImage.TYPE_INT_RGB); val gr = sheet.createGraphics(); frames.forEachIndexed { i, f -> gr.drawImage(f, i * w, 0, null) }; ImageIO.write(sheet, "png", File(out, "${a[0]}.png")); println("${a[0]} ${frames.size}장, 일어난 일 ${v.happenings.size}")
 }

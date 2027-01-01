@@ -27,6 +27,10 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     /** 연출이 몸을 이끄는 동안에는 스스로 할 일을 고르지 않는다. */
     var scripted = false
     var drinkYaw = 0f
+    /** 지켜보는 쪽에서 부르는 이름. 짝은 +, 새끼는 *가 붙는다. */
+    var key = species.id
+    /** 곧 하도록 이끄는 일. */
+    var wish: Act? = null
     val look = Vec(); var lookFor = 0f
     val cast = Cast(beast, Pose(beast)).also { it.radius = beast.head.maxOf { h -> h.y } * scale * 0.75f }
     private val pose get() = cast.pose
@@ -83,6 +87,8 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     fun go(x: Float, z: Float, run: Boolean, then: Act) { goal.set(x, 0f, z); hurry = run; after = then; hasGoal = true; begin(if (run) Act.RUN else Act.WALK, 40f) }
     fun fly(x: Float, y: Float, z: Float, then: Act, lift: Float = 0f) { from.set(at); to.set(x, y, z); flight = 0f; flightTime = max(1.1f, from.distance(to) / species.run + 0.5f); after = then; perchLift = lift; begin(Act.FLY, 60f) }
     fun put(x: Float, z: Float, lift: Float = 0f) { at.set(x, land.height(x, z) + lift, z); groundY = at.y; perchLift = lift; legs.forEach { it.set = false } }
+    /** 걷던 길을 잊고 멈춘다. */
+    fun hold() { hasGoal = false; speed = 0f; wing = 0f; air = 0f; hind = 0f; fore = 0f; flat = 0f; tuck = 0f; bend = 0f; droop = 0f; shut = 0f; curl = 0f; legs.forEach { it.set = false } }
     val resting get() = act == Act.LIE || act == Act.SLEEP || act == Act.SIT
 
     fun update(dt: Float, water: Float, time: Float) {
@@ -190,7 +196,7 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
 
     /** 나는 동안 다리는 뒤로 뻗는다. */
     private fun trail(k: Float) {
-        for (s in legs) { val h = s.leg; val j = pose.at[h.bone(0)]; val len = legLength; v.set(j.x - sin(yaw) * len * 0.86f * k, j.y - len * mix(0.9f, 0.30f, k), j.z - cos(yaw) * len * 0.86f * k); h.place(pose, v, 0f, 0.9f * k, scale, yaw, root) }
+        for (s in legs) { val h = s.leg; val j = pose.at[h.bone(0)]; val len = legLength; v.set(j.x - sin(yaw) * len * 0.95f * k, j.y - len * mix(0.9f, 0.06f, k), j.z - cos(yaw) * len * 0.95f * k); h.place(pose, v, 0f, 0.9f * k, scale, yaw, root) }
     }
     private fun paddle(s: Step, i: Int) {
         val j = pose.at[s.leg.bone(0)]; val a = life * 7 + i * 1.7f; v.set(j.x + sin(yaw) * sin(a) * legLength * 0.3f, j.y - legLength * 0.62f, j.z + cos(yaw) * sin(a) * legLength * 0.3f); s.leg.place(pose, v, 0.2f, 0.4f, scale, yaw, if (s.leg.front) chest else root)

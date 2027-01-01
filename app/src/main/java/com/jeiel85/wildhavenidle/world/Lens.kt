@@ -17,6 +17,8 @@ class Lens(private val land: Land) {
     private var vx = 0f; private var vz = 0f; private var held = false
     var follow: Creature? = null; private set
     var film: Film? = null; private set
+    /** 연출의 주인공. 앞을 가리는 풀과 나무를 치운다. */
+    private var subject: Creature? = null
     private var clock = 0f; private var settle = 1f
     private var close = 1f; private val at = Vec(0f, 5f, 15f); private val look = Vec(); private val wantAt = Vec(); private val wantLook = Vec(); private var fov = FOV; private var fresh = true
 
@@ -31,7 +33,9 @@ class Lens(private val land: Land) {
     fun pinch(k: Float) { if (follow != null) close = clamp(close / k, 0.7f, 1.6f) else span = clamp(span / k, 9f, 24f) }
     fun watch(c: Creature?) { if (c !== follow) { follow = c; turn = 0f; close = 1f; settle = 0f; if (c == null) { vx = 0f; vz = 0f; x = clamp(look.x, left, right); z = clamp(look.z, NEAR, FAR) } } }
     fun glide(toX: Float, toZ: Float = -0.6f) { watch(null); x = clamp(toX, left, right); z = clamp(toZ, NEAR, FAR); settle = 0f; vx = 0f; vz = 0f }
-    fun play(f: Film?) { film = f; clock = 0f; settle = 0f }
+    fun play(f: Film?, of: Creature? = null) { film = f; subject = of; clock = 0f; settle = 0f }
+    /** 연출이 시작된 뒤 지난 시간. */
+    val filmTime get() = clock
     /** 다음 장면에서 부드럽게 옮기지 않고 바로 그 자리에 선다. */
     fun cut(s: Scene) { fresh = true; s.clear[3] = if (follow != null) 1f else 0f }
 
@@ -51,7 +55,7 @@ class Lens(private val land: Land) {
         // 연출로 들어가고 나올 때만 천천히, 손을 따라갈 때는 바로 붙는다.
         settle = clamp(settle + dt * 0.75f); val rate = if (f != null) 60f else if (c != null) mix(2.2f, 5.5f, settle) else if (held) 24f else mix(2.4f, 13f, settle)
         if (fresh || (f != null && clock <= dt * 1.5f)) { at.set(wantAt); look.set(wantLook); fov = wantFov; fresh = false } else { val k = 1 - kotlin.math.exp(-rate * dt); at.lerp(wantAt, k); look.lerp(wantLook, k); fov = ease(fov, wantFov, 3f, dt) }
-        s.clear[3] = ease(s.clear[3], if (c != null && f == null) 1f else 0f, 2.5f, dt); if (s.clear[3] < 0.01f) s.clear[3] = 0f; if (c != null) { s.clear[0] = c.at.x; s.clear[1] = c.at.z; s.clear[2] = c.cast.radius }
+        val star = if (f != null) subject else c; s.clear[3] = ease(s.clear[3], if (star != null) 1f else 0f, if (f != null && star != null) 30f else 2.5f, dt); if (s.clear[3] < 0.01f) s.clear[3] = 0f; star?.let { c -> s.clear[0] = c.at.x; s.clear[1] = c.at.z; s.clear[2] = c.cast.radius }
         val breathe = if (f != null) 0.25f else 1f
         e.at.set(at).add(sin(s.time * 0.31f) * 0.035f * breathe, sin(s.time * 0.43f) * 0.025f * breathe, 0f); e.at.y = max(e.at.y, land.height(e.at.x, min(e.at.z, land.z1)) + 0.45f); e.look.set(look)
         e.fov = fov; e.depth = depth; e.falloff = if (c != null && f == null) 9f + depth * 4 else 46f; e.blur = 1f

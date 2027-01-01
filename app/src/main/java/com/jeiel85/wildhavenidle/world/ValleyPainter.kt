@@ -18,10 +18,10 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
     private val chunks = ArrayList<Chunk>()
     private val landVao: Int; private val waterVao: Int; private val waterCount: Int; private val fallVao: Int; private val fallCount: Int
 
-    private class Kind(val name: String, val vao: Int, val spots: Int, val indexCount: Int, val reach: Float, val tall: Float, val starts: IntArray, val counts: IntArray, val thresholds: ByteArray, val channels: ByteArray, val mask: IntArray)
+    private class Kind(val name: String, val vao: Int, val spots: Int, val indexCount: Int, /** 줄기처럼 늘 그리는 앞부분. */ val solid: Int, val reach: Float, val tall: Float, val starts: IntArray, val counts: IntArray, val thresholds: ByteArray, val channels: ByteArray, val mask: IntArray)
     /** 걸음을 막는 것들: x, z, 반지름, 자라는 채널, 문턱. */
     val trunks = ArrayList<FloatArray>()
-    private val kinds = ArrayList<Kind>(); private val cx: Int; private val cb: Int
+    private val kinds = ArrayList<Kind>(); private val cx: Int; private val cb: Int; private val bands: FloatArray
 
     init {
         val n = land.nx * land.nz; val v = Gl.bytes(n * 16)
@@ -60,9 +60,9 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
         fallCount = fi.size; fallVao = sheet(fv, fi)
 
         val d = source.open("flora.bin").order(ByteOrder.LITTLE_ENDIAN); require(d.int == 0x31464857) { "식물 파일이 아닙니다" }
-        val count = d.int; cx = d.int; cb = d.int
+        val count = d.int; cx = d.int; cb = d.int; bands = FloatArray(cb + 1) { d.float }
         repeat(count) {
-            val b = ByteArray(8); d.get(b); val name = String(b, Charsets.US_ASCII).trimEnd('\u0000'); val nv = d.int; val ni = d.int; val spots = d.int; val reach = d.float; val tall = d.float
+            val b = ByteArray(8); d.get(b); val name = String(b, Charsets.US_ASCII).trimEnd('\u0000'); val nv = d.int; val ni = d.int; val solid = d.int; val spots = d.int; val reach = d.float; val tall = d.float
             val vb = cut(d, nv * 20); val ib = cut(d, ni * 2); d.position(d.position() + (ni * 2) % 4)
             val counts = IntArray(cx * cb) { d.int }; val starts = IntArray(cx * cb); for (i in 1 until starts.size) starts[i] = starts[i - 1] + counts[i - 1]
             val sb = cut(d, spots * 12); val th = ByteArray(spots) { sb.get(it * 12 + 8) }; val ch = ByteArray(spots) { sb.get(it * 12 + 10) }
@@ -70,7 +70,7 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
             val mask = IntArray(cx * cb) { c -> var m = 0; for (i in starts[c] until starts[c] + counts[c]) { val q = ch[i].toInt() and 255; m = m or (if (q >= 128) 1 shl 12 else 1 shl q) }; m }
             val vao = gl.vertexArray(); gl.bindVertexArray(vao); gl.buffer(Gl.ARRAY, vb); gl.attribute(0, 3, Gl.FLOAT, false, 20, 0); gl.attribute(1, 4, Gl.BYTE, true, 20, 12); gl.attribute(2, 4, Gl.UNSIGNED_BYTE, true, 20, 16); gl.buffer(Gl.ELEMENTS, ib)
             val spot = if (spots > 0) gl.buffer(Gl.ARRAY, sb) else 0; gl.bindVertexArray(0)
-            kinds += Kind(name, vao, spot, ni, reach, tall, starts, counts, th, ch, mask)
+            kinds += Kind(name, vao, spot, ni, solid, reach, tall, starts, counts, th, ch, mask)
         }
     }
 
@@ -90,41 +90,50 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
     }
 
     /** [near]보다 가까운 것만, [which]가 고른 종류만 그린다. */
-    private fun plants(s: Scene, p: Program, view: FloatArray, part: Float, which: (Kind) -> Boolean) {
+    private fun plants(s: Scene, p: Program, view: FloatArray, part: Float, leaves: Float, which: (Kind) -> Boolean) {
         ready(p, s, view); val w = (land.x1 - land.x0) / cx
         for (k in kinds) {
             if (k.spots == 0 || !which(k)) continue
-            val small = k.tall < 0.9f; var bound = false
+            val small = k.name in SMALL; var bound = false
             for (c in 0 until cx * cb) {
                 val n = k.counts[c]; if (n == 0) continue
-                val x = land.x0 + (c / cb + 0.5f) * w; val near = c % cb == 1; spot.set(x, land.height(x, if (near) 2f else -15f), if (near) 2f else -18f)
-                if (!stage.inView(view, spot, (if (near) 12f else 12f) + k.reach)) continue
+                val x = land.x0 + (c / cb + 0.5f) * w; val z0 = bands[c % cb]; val z1 = bands[c % cb + 1]; val z = (z0 + z1) / 2; val lift = k.tall * 0.5f
+                spot.set(x, land.height(x, z) + lift, z); val r = (z1 - z0) / 2 + w / 2 + k.reach + lift
+                if (!stage.inView(view, spot, r)) continue
+                // 눈에서 멀수록 잎과 풀을 덜 그린다.
+                val away = spot.distance(s.eye.at) - r * 0.4f; val near = smooth(34f, 12f, away)
                 var m = k.mask[c]; var g = 0f
                 if (m and 0x1000 != 0) g = 1f else { var i = 0; while (m != 0) { if (m and 1 != 0) g = maxOf(g, s.grow[i]); m = m shr 1; i++ } }
                 // 문턱 차례로 적혀 있어 앞에서부터 자란 만큼만 그린다.
                 var lo = k.starts[c]; var hi = k.starts[c] + n; val limit = (g * 255).toInt() + 1
                 if (g < 1f) while (lo < hi) { val mid = (lo + hi) ushr 1; if ((k.thresholds[mid].toInt() and 255) <= limit) lo = mid + 1 else hi = mid }
                 var live = hi - k.starts[c]
-                if (small) live = (live * part * (if (near) 1f else 0.72f)).toInt()
+                if (small) live = (live * part * mix(0.45f, 1f, near)).toInt()
                 if (live <= 0) continue
                 if (!bound) { gl.bindVertexArray(k.vao); gl.bindBuffer(Gl.ARRAY, k.spots); p.f("uTall", k.tall); bound = true }
                 val o = k.starts[c] * 12
                 gl.attribute(3, 3, Gl.SHORT, false, 12, o, 1); gl.attribute(4, 4, Gl.UNSIGNED_BYTE, true, 12, o + 6, 1); gl.attribute(5, 2, Gl.UNSIGNED_BYTE, false, 12, o + 10, 1)
-                gl.drawElementsInstanced(k.indexCount, 0, live)
+                // 잎은 섞어서 적어 두었다. 멀거나 그림자·거울일 때는 앞쪽 몫만 그려도 모양이 남는다.
+                val leaf = if (k.solid < k.indexCount) k.solid + ((k.indexCount - k.solid) * clamp(leaves * mix(0.35f, 1f, near))).toInt() / 3 * 3 else k.indexCount
+                gl.drawElementsInstanced(leaf, 0, live); triangles += leaf / 3 * live; tally?.let { it[k.name] = (it[k.name] ?: 0) + leaf / 3 * live }
             }
         }
         gl.bindVertexArray(0)
     }
     private val spot = Vec()
+    /** 이번 장면에 그린 식물의 삼각형 수. 기기별 단계를 정할 때 잰다. */
+    var triangles = 0
+    /** 종류마다의 삼각형 수. 잴 때만 채운다. */
+    var tally: HashMap<String, Int>? = null
 
     fun shadow(s: Scene, view: FloatArray) {
         gl.disable(Gl.CULL_FACE); ground(s, landDepth, view)
-        plants(s, floraDepth, view, 1f) { it.tall > 0.34f && it.name !in NO_SHADOW }; gl.enable(Gl.CULL_FACE)
+        plants(s, floraDepth, view, 1f, 0.5f * stage.leaves) { it.tall > 0.34f && it.name !in NO_SHADOW }; gl.enable(Gl.CULL_FACE)
     }
-    fun mirror(s: Scene, view: FloatArray) { gl.disable(Gl.CULL_FACE); ground(s, landMirror, view); plants(s, floraMirror, view, 0.5f) { it.tall > 0.9f || it.name == "azalea" }; gl.enable(Gl.CULL_FACE) }
+    fun mirror(s: Scene, view: FloatArray) { gl.disable(Gl.CULL_FACE); ground(s, landMirror, view); plants(s, floraMirror, view, 0.5f, 0.3f * stage.leaves) { it.tall > 0.9f || it.name == "azalea" }; gl.enable(Gl.CULL_FACE) }
     fun solid(s: Scene, view: FloatArray) {
         ground(s, landP, view); gl.disable(Gl.CULL_FACE)
-        plants(s, floraP, view, stage.lush) { it.name !in GRASSES }; plants(s, grassP, view, stage.lush) { it.name in GRASSES }; gl.enable(Gl.CULL_FACE)
+        plants(s, floraP, view, stage.lush, stage.leaves) { it.name !in GRASSES }; plants(s, grassP, view, stage.lush, 1f) { it.name in GRASSES }; gl.enable(Gl.CULL_FACE)
     }
     fun water(s: Scene, mirror: Int) {
         val p = ready(waterP, s, s.eye.both); gl.bindTexture(5, mirror); p.i("tMirror", 5); p.f("uLevel", s.mirrorLevel); p.f("uHasMirror", if (mirror != 0) 1f else 0f); p.v4v("uRing", s.rings, 8)
@@ -135,6 +144,6 @@ class ValleyPainter(private val gl: Gl, source: Source, private val stage: Stage
 
     private companion object {
         val BLOCKS = mapOf("oak" to 0.45f, "oak2" to 0.4f, "birch" to 0.3f, "maple" to 0.3f, "pine" to 0.45f, "fir" to 0.5f, "willow" to 0.6f, "crag" to 1.15f, "rock" to 0.55f, "shrub" to 0.6f, "berry" to 0.6f, "azalea" to 0.5f, "log" to 0.7f, "cabin" to 2.2f, "lodge" to 1.5f, "stump" to 0.35f, "dead" to 0.3f, "shelter" to 1.9f, "lantern" to 0.15f)
-        val GRASSES = setOf("grass", "tall", "clover"); val NO_SHADOW = setOf("tall", "daisy", "butter", "bell", "pink", "lily", "iris")
+        val SMALL = setOf("grass", "tall", "clover", "daisy", "butter", "bell", "pink", "iris", "mush", "reed", "cattail"); val GRASSES = setOf("grass", "tall", "clover"); val NO_SHADOW = setOf("tall", "daisy", "butter", "bell", "pink", "lily", "iris")
     }
 }

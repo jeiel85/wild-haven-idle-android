@@ -23,8 +23,11 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
 
     /** 회복 중이거나 돌아간 동물을 들인다. [home]이 참이면 회복하는 보금자리에서 산다. */
     fun add(id: String, home: Boolean, baby: Boolean = false): Creature {
-        val s = Species.find(id); val c = Creature(s, beast(s.mesh), land, rng.nextInt(), baby); c.atHome = home
-        val p = Vec(); val cx = if (home) s.x else s.wildX; val cz = if (home) s.z else s.wildZ; spot(c, cx, cz, if (home) 1.4f else s.range, p, free = true); c.put(p.x, p.z); if (s.perches) perch(c, now = true); c.begin(Act.STAND, rng.nextFloat() * 3); all += c; return c
+        val s = Species.find(id); val c = Creature(s, beast(s.mesh), land, rng.nextInt(), baby); c.atHome = home; settle(c); c.begin(if (c.species.perches) Act.PERCH else Act.STAND, rng.nextFloat() * 3); all += c; return c
+    }
+    /** 지금 사는 곳의 빈자리에 세운다. */
+    fun settle(c: Creature) {
+        val s = c.species; val home = c.atHome; val p = Vec(); val cx = if (home) s.x else s.wildX; val cz = if (home) s.z else s.wildZ; spot(c, cx, cz, if (home) 1.4f else s.range, p, free = true); c.put(p.x, p.z); if (s.perches) perch(c, now = true)
     }
 
     fun waterAt(x: Float, z: Float): Float { val l = if (x > 16f) 0f else land.level(x, z); return if (l == Land.NONE) -50f else l - Region.drought(grow, x) }
@@ -59,6 +62,9 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
         return best < 99f
     }
 
+    /** 헤엄칠 만큼 깊은 가까운 물. */
+    private fun pond(c: Creature, out: Vec): Boolean { for (i in 0 until 60) { val a = rng.nextFloat() * TAU; val q = 2f + rng.nextFloat() * 6f; val x = c.at.x + cos(a) * q; val z = c.at.z + sin(a) * q; if (depth(x, z) > c.beast.legLength * c.scale * 0.8f && free(c, x, z)) { out.set(x, 0f, z); return true } }; return false }
+
     private fun perch(c: Creature, now: Boolean) {
         val list = PERCHES.getValue(c.species.mesh); val p = list[(list.indexOfFirst { abs(it[0] - c.at.x) < 0.2f && abs(it[2] - c.at.z) < 0.2f } + 1 + rng.nextInt(max(1, list.size - 1))) % list.size]
         val y = max(land.height(p[0], p[2]), waterAt(p[0], p[2])) + p[1]
@@ -70,6 +76,17 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
         if (c.vigor < 0.12f) { if (r < 0.75f) c.begin(if (sleepy || r < 0.4f) Act.SLEEP else Act.LIE, 8f + rng.nextFloat() * 10) else c.begin(Act.STAND, 2f + rng.nextFloat() * 3); return }
         if (s.perches) { if (r < 0.30f + 0.2f * c.vigor && c.vigor > 0.45f) perch(c, false) else c.begin(if (sleepy) Act.SLEEP else Act.PERCH, 4f + rng.nextFloat() * 7); return }
         if (sleepy && r < 0.62f) { if (c.act == Act.LIE || c.act == Act.SLEEP || r < 0.3f) c.begin(Act.SLEEP, 14f + rng.nextFloat() * 16) else if (spot(c, hx, hz, 1.6f, p)) c.go(p.x, p.z, false, Act.SLEEP) else c.begin(Act.SLEEP, 14f); return }
+        // 지켜보는 쪽이 기다리는 일이 있으면 그 일을 먼저 한다.
+        c.wish?.let { w ->
+            c.wish = null
+            when (w) {
+                Act.DRINK -> if (!s.floats && shore(c, p)) { c.go(p.x, p.z, true, Act.DRINK); c.drinkYaw = p.y; return }
+                Act.WALK, Act.RUN -> if (spot(c, hx, hz, max(3.5f, range), p)) { c.go(p.x, p.z, w == Act.RUN, Act.STAND); return }
+                Act.FLY -> if (s.perches) { perch(c, false); return } else if (spot(c, hx, hz, max(4f, range), p, free = true)) { c.fly(p.x, if (s.floats) waterAt(p.x, p.z) else land.height(p.x, p.z), p.z, Act.STAND); return }
+                Act.SWIM -> if (s.floats) { c.begin(Act.STAND, 6f); return } else if (pond(c, p)) { c.go(p.x, p.z, false, Act.STAND); return }
+                else -> { c.begin(w, 7f + rng.nextFloat() * 4); return }
+            }
+        }
         val rest = 0.10f + tired * 0.30f
         when {
             r < rest -> c.begin(if (s.sits && rng.nextFloat() < 0.6f) Act.SIT else if (s.gait == Gait.BIRD) Act.STAND else Act.LIE, 5f + rng.nextFloat() * 8)
