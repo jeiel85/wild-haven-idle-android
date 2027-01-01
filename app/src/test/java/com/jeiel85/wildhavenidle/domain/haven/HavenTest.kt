@@ -149,8 +149,9 @@ class HavenTest {
         var returned = 0
         var lastNews = 0
         var longestQuiet = 0
+        var quietInFourHours = 0
         fun note(second: Int, text: String) {
-            longestQuiet = maxOf(longestQuiet, second - lastNews); lastNews = second
+            longestQuiet = maxOf(longestQuiet, second - lastNews); if (second <= 4 * 3_600) quietInFourHours = longestQuiet; lastNews = second
             log.appendLine("%6.1f분  %-26s 초당 %s".format(second / 60.0, text, NumberFormatter.points(HavenEconomy.production(store.state.value))))
         }
         for (second in 1..10 * 3_600) {
@@ -179,7 +180,7 @@ class HavenTest {
                 }
                 val heal = s.protectedAnimals.filter { it.recoveryStage < 20 && Recovery.ready(it, clock.now) > 0 }.map { a ->
                     val definition = AnimalDefinitions.mvpAnimals.first { it.id == a.animalId }
-                    val cost = BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(definition), a.recoveryStage).toDouble()
+                    val cost = BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(definition, s.unlockedHabitatIds), a.recoveryStage).toDouble()
                     val gain = HavenEconomy.production(s.copy(protectedAnimals = s.protectedAnimals.map { if (it === a) it.copy(recoveryStage = it.recoveryStage + 1) else it })) - rate
                     Triple(cost, cost / gain) { runBlocking { repository.supportAnimalRecovery(a.animalId) }; Unit }
                 }
@@ -190,13 +191,18 @@ class HavenTest {
             val gone = s.protectedAnimals.count { it.returnedToWildAt != null }
             if (gone > returned) { returned = gone; note(second, "복귀 · ${gone}마리") }
         }
+        longestQuiet = maxOf(longestQuiet, 10 * 3_600 - lastNews)
         log.appendLine("동물 $animals, 복귀 $returned, 목표 ${store.state.value.goalIndex}/${Goals.all.size}, 가장 긴 공백 ${longestQuiet / 60}분, 시설 ${store.state.value.facilities}")
         File("build/outputs/screens").apply { mkdirs() }.resolve("pacing.txt").writeText(log.toString())
         println(log)
 
         assertTrue("습지는 5~60분 사이: ${opened[Habitat.WETLAND]}", (opened[Habitat.WETLAND] ?: 0) in 300..3_600)
         assertTrue("산은 30분~6시간 사이: ${opened[Habitat.MOUNTAIN]}", (opened[Habitat.MOUNTAIN] ?: 0) in 1_800..21_600)
-        assertTrue("새 소식이 ${longestQuiet / 60}분 동안 끊겼다", longestQuiet <= 45 * 60)
+        // 1.0.0부터는 동물이 쉬어 가며 낫고, 모두 돌아가기까지 며칠이 걸린다. 0.8.0은 몇 시간 안에 할 일이 끝났고, 이 시험은 마지막 소식 뒤의 빈 시간을 세지 않았다.
+        // 그래서 한자리에서 네 시간까지는 예전 그대로 45분을 지키고, 쉬지 않고 열 시간을 하는 드문 경우는 끝의 빈 시간까지 세어 90분으로 본다.
+        assertTrue("네 시간 안에 새 소식이 ${quietInFourHours / 60}분 동안 끊겼다", quietInFourHours <= 45 * 60)
+        assertTrue("새 소식이 ${longestQuiet / 60}분 동안 끊겼다", longestQuiet <= 90 * 60)
+        assertTrue("열 시간으로는 끝나지 않는다", returned < AnimalDefinitions.mvpAnimals.size)
     }
 
     @Test
@@ -290,5 +296,14 @@ class HavenTest {
             )
             assertTrue(HavenEconomy.production(s) >= before(s) * (1 - 1e-12))
         }
+    }
+
+    /** 0.8.0에서는 스라소니를 숲에서 만났다. 산을 열기 전에는 그때의 값으로 돌볼 수 있어야 한다. */
+    @Test
+    fun aLynxMetBeforeTheMountainKeepsItsOldPrice() = runBlocking {
+        val (store, _, repository) = game(start.copy(carePoint = 500.0, protectedAnimals = start.protectedAnimals + ProtectedAnimal("lynx_001", 1, T0)))
+        assertEquals(400L, repository.supportAnimalRecovery("lynx_001")); assertEquals(100.0, store.state.value.carePoint, 1e-6)
+        assertTrue(com.jeiel85.wildhavenidle.renew.Outlooks.of(store.state.value).residents.single { it.id == "lynx_001" }.guest)
+        assertFalse(com.jeiel85.wildhavenidle.renew.Outlooks.of(store.state.value.copy(unlockedHabitatIds = setOf("forest_001", "mountain_001"))).residents.single { it.id == "lynx_001" }.guest)
     }
 }

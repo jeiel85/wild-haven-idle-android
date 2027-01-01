@@ -36,7 +36,7 @@ private fun play(name: String, days: Double, awake: (Long) -> Boolean) = runBloc
         if (Goals.current(store.s)?.isMet(store.s) == true) { repo.claimGoal(); spend(2) }
         for (a in store.s.protectedAnimals) if (a.returnedToWildAt != null) { val n = repo.welcomeFamily(a.animalId); if (n > 0) { news("야생 소식 ${nameOf(a.animalId)} $n"); spend(7) } }
         // 돌봄. 괄호 안 숫자는 사람이 그 일에 쓰는 시간(초)이다.
-        val care = store.s.protectedAnimals.filter { it.recoveryStage < 20 && Recovery.ready(it, clock.t) > 0 }.minByOrNull { BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(AnimalDefinitions.mvpAnimals.first { d -> d.id == it.animalId }), it.recoveryStage) }
+        val care = store.s.protectedAnimals.filter { it.recoveryStage < 20 && Recovery.ready(it, clock.t) > 0 }.minByOrNull { BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(AnimalDefinitions.mvpAnimals.first { d -> d.id == it.animalId }, store.s.unlockedHabitatIds), it.recoveryStage) }
         if (care != null && repo.supportAnimalRecovery(care.animalId) > 0) { cares++; careBy.merge(care.animalId, 1, Int::plus); spend(3); if (care.recoveryStage == 19) { repo.returnToWild(care.animalId); spend(15); news("돌려보냄 ${nameOf(care.animalId)} (구조 뒤 %.1f시간)".format((clock.t - joinedAt.getValue(care.animalId)) / 3.6e6)) } }
         // 지켜보기: 45초쯤에 하나.
         if (rng.nextInt(45) == 0) FieldNotes.all.filter { it.id !in store.s.sights && store.s.protectedAnimals.any { a -> a.animalId == it.animalId } }.randomOrNull(rng)?.let { repo.recordSight(it.id); spend(14) }

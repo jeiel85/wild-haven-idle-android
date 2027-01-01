@@ -43,7 +43,7 @@ object DomainMapping {
     fun buildWildlifeList(state: GameState): List<WildlifeSubject> {
         val protectedById = state.protectedAnimals.associateBy { it.animalId }
         return AnimalDefinitions.mvpAnimals.mapIndexed { index, def ->
-            toWildlifeSubject(def, protectedById[def.id], observationNumber = index + 1)
+            toWildlifeSubject(def, protectedById[def.id], observationNumber = index + 1, state.unlockedHabitatIds)
         }
     }
 
@@ -62,6 +62,7 @@ object DomainMapping {
         def: AnimalDefinition,
         protectedAnimal: ProtectedAnimal?,
         observationNumber: Int,
+        unlockedHabitatIds: Set<String>,
     ): WildlifeSubject {
         val isDiscovered = protectedAnimal != null
         val stageValue = protectedAnimal?.recoveryStage ?: 0
@@ -82,7 +83,7 @@ object DomainMapping {
         }
         val supportCost = if (isDiscovered && stageValue < maxStage) {
             BalanceCalculator.calculateRecoverySupportCost(
-                baseCost = BalanceCalculator.getRecoveryBaseCost(def),
+                baseCost = BalanceCalculator.getRecoveryBaseCost(def, unlockedHabitatIds),
                 currentRecoveryStage = stageValue.coerceAtLeast(1),
             )
         } else {

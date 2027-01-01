@@ -3,6 +3,7 @@ package com.jeiel85.wildhavenidle.renew
 import com.jeiel85.wildhavenidle.data.model.GameState
 import com.jeiel85.wildhavenidle.domain.haven.Facility
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
+import com.jeiel85.wildhavenidle.domain.haven.HavenHomes
 import com.jeiel85.wildhavenidle.domain.haven.Recovery
 import com.jeiel85.wildhavenidle.world.Land
 import com.jeiel85.wildhavenidle.world.Outlook
@@ -23,7 +24,7 @@ object Outlooks {
             open = BooleanArray(3) { Habitat.entries[it].id in state.unlockedHabitatIds },
             residents = state.protectedAnimals.map { a ->
                 val wild = a.returnedToWildAt != null
-                Resident(a.animalId, if (wild) 1f else a.recoveryStage / Recovery.FULL.toFloat(), wild, state.families[a.animalId] ?: 0)
+                Resident(a.animalId, if (wild) 1f else a.recoveryStage / Recovery.FULL.toFloat(), wild, state.families[a.animalId] ?: 0, guest = HavenHomes.of(a.animalId).id !in state.unlockedHabitatIds)
             },
         )
     }

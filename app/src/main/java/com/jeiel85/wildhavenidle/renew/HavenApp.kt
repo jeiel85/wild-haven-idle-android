@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jeiel85.wildhavenidle.R
 import com.jeiel85.wildhavenidle.data.model.GameState
+import com.jeiel85.wildhavenidle.data.model.ProtectedAnimal
 import com.jeiel85.wildhavenidle.domain.balance.BalanceCalculator
 import com.jeiel85.wildhavenidle.domain.dailybonus.DailyBonusRules
 import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
@@ -97,7 +98,7 @@ enum class Sheet { CARE, LAND, TRAILS, BOOK, SETTINGS }
 /** 지금 할 수 있는 일의 수. 아래 단추의 표시가 이것을 쓴다. */
 class Chores(state: GameState, now: Long) {
     val care = state.protectedAnimals.count { a ->
-        a.returnedToWildAt == null && (a.recoveryStage >= Recovery.FULL || Recovery.ready(a, now) > 0 && state.carePoint >= careCost(a.animalId, a.recoveryStage))
+        a.returnedToWildAt == null && (a.recoveryStage >= Recovery.FULL || Recovery.ready(a, now) > 0 && state.carePoint >= state.careCost(a))
     }
     val news = state.protectedAnimals.count { Families.next(state, it.animalId, HavenHomes.of(it.animalId), now)?.ready == true }
     val land = Habitat.entries.count { it.id !in state.unlockedHabitatIds && state.carePoint >= it.openCost && state.protectedAnimals.size >= it.openAnimals }
@@ -105,7 +106,7 @@ class Chores(state: GameState, now: Long) {
 }
 
 internal fun definitionOf(id: String) = AnimalDefinitions.mvpAnimals.first { it.id == id }
-internal fun careCost(id: String, stage: Int): Long = BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(definitionOf(id)), stage)
+internal fun GameState.careCost(a: ProtectedAnimal): Long = BalanceCalculator.calculateRecoverySupportCost(BalanceCalculator.getRecoveryBaseCost(definitionOf(a.animalId), unlockedHabitatIds), a.recoveryStage)
 internal fun Tongue.nameOf(id: String) = definitionOf(id).let { this(it.nameKo, it.nameEn) }
 
 /** 놀이 화면 전체. 골짜기 위에 그늘진 글과 단추만 얹는다. */
@@ -272,7 +273,7 @@ private fun Marks(world: World, state: GameState, now: Long) {
             a.animalId to when {
                 a.returnedToWildAt != null -> if (Families.next(state, a.animalId, HavenHomes.of(a.animalId), now)?.ready == true) 3 else 0
                 a.recoveryStage >= Recovery.FULL -> 2
-                Recovery.ready(a, now) > 0 && state.carePoint >= careCost(a.animalId, a.recoveryStage) -> 1
+                Recovery.ready(a, now) > 0 && state.carePoint >= state.careCost(a) -> 1
                 else -> 0
             }
         }
@@ -337,12 +338,12 @@ private fun Dock(state: GameState, chores: Chores, now: Long, onGoal: () -> Unit
             }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            val next = state.protectedAnimals.filter { it.returnedToWildAt == null }.minByOrNull { Recovery.wait(it, now) }?.animalId ?: state.protectedAnimals.lastOrNull()?.animalId ?: "rabbit_001"
+            val met = state.protectedAnimals; val next = met.filter { it.returnedToWildAt == null }.minByOrNull { Recovery.wait(it, now) }?.animalId ?: met.last().animalId
             val signal = Trails.open(state).firstOrNull()?.animalId; val build = Facility.entries.filter { it.habitat.id in state.unlockedHabitatIds }.maxByOrNull { (state.facilities[it.id] ?: 0) * 1000 + it.ordinal } ?: Facility.SHRUB
             Way(t("돌봄", "Care"), faceOf(next), chores.care + chores.news, "care", Modifier.weight(1f)) { open(Sheet.CARE) }
             Way(t("가꾸기", "Restore"), placeOf(build), chores.land, "land", Modifier.weight(1f)) { open(Sheet.LAND) }
-            Way(t("흔적", "Tracks"), faceOf(signal ?: next), if (signal == null) 0 else chores.trails, "trails", Modifier.weight(1f), unmet = signal != null) { open(Sheet.TRAILS) }
-            Way(t("도감", "Field guide"), faceOf(state.protectedAnimals.lastOrNull { a -> state.sights.any { it.startsWith(a.animalId) } }?.animalId ?: "rabbit_001"), 0, "book", Modifier.weight(1f)) { open(Sheet.BOOK) }
+            Way(t("흔적", "Tracks"), faceOf(signal ?: met.lastOrNull { it.animalId != next }?.animalId ?: next), if (signal == null) 0 else chores.trails, "trails", Modifier.weight(1f), unmet = signal != null) { open(Sheet.TRAILS) }
+            Way(t("도감", "Field guide"), faceOf(met.firstOrNull { it.animalId != next }?.animalId ?: next), 0, "book", Modifier.weight(1f)) { open(Sheet.BOOK) }
         }
     }
 }

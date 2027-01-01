@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -40,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -67,15 +70,15 @@ import java.io.File
 
 /** 아래에서 올라오는 판의 틀. 위쪽 절반에는 골짜기가 그대로 보인다. */
 @Composable
-internal fun Underlay(title: String, tag: String, onClose: () -> Unit, lead: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
-    val t = LocalTongue.current
+internal fun Underlay(title: String, tag: String, onClose: () -> Unit, steady: Boolean = false, lead: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
+    val t = LocalTongue.current; val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.60f).toDp() }.coerceAtLeast(290.dp)
     Column(
-        Modifier.widthIn(max = 620.dp).fillMaxWidth().fillMaxHeight(0.60f).understory(seed = tag.hashCode()).clickable(enabled = false) {}
+        Modifier.widthIn(max = 620.dp).fillMaxWidth().then(if (steady) Modifier.height(most) else Modifier.heightIn(max = most)).understory(seed = tag.hashCode()).clickable(enabled = false) {}
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = 18.dp, end = 14.dp, top = 34.dp).testTag("sheet_$tag"),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Txt(title, Modifier.weight(1f), size = 25.sp, voice = Voice.TITLE); Knob(t("닫기", "Close"), onClose, Modifier.testTag("close"), Tint.Lift, Glyph.close) }
         lead?.invoke(this)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 20.dp, end = 4.dp), content = body)
+        Column(Modifier.weight(1f, fill = steady).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 20.dp, end = 4.dp), content = body)
     }
 }
 
@@ -121,7 +124,7 @@ private fun Resting(id: String, title: String, onOpen: () -> Unit, under: @Compo
 internal fun CareButton(vm: HavenViewModel, state: GameState, a: ProtectedAnimal, now: Long, modifier: Modifier = Modifier, wide: Boolean = false) {
     val t = LocalTongue.current; val id = a.animalId
     if (a.recoveryStage >= Recovery.FULL) { LeafButton({ vm.release(id) }, modifier.testTag("release_$id"), Tone.SEED) { Txt(if (wide) t("야생으로 돌려보내기", "Return to the wild") else t("돌려보내기", "Return"), size = if (wide) 17.sp else 15.sp, color = it, voice = Voice.BOLD, align = TextAlign.Center) }; return }
-    val cost = careCost(id, a.recoveryStage); val ready = Recovery.ready(a, now); val can = ready > 0 && state.carePoint >= cost
+    val cost = state.careCost(a); val ready = Recovery.ready(a, now); val can = ready > 0 && state.carePoint >= cost
     LeafButton({ vm.support(id) }, modifier.testTag("care_$id"), enabled = can) { ink ->
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Txt(if (ready == 0) t("쉬는 중", "Resting") else if (ready > 1) t("돌보기 · ${ready}번", "Care · $ready") else t("돌보기", "Care"), size = if (wide) 17.sp else 15.sp, color = ink, voice = Voice.BOLD, align = TextAlign.Center)
@@ -192,7 +195,8 @@ private fun WildNews(vm: HavenViewModel, state: GameState, id: String, now: Long
         else -> {
             val need = Families.restorationNeeded(next.level); val part = HavenEconomy.restoration(state, home)
             if (next.waitMillis > 0) Txt(t("다음 소식까지 ${t.span(next.waitMillis)}", "Next news in ${t.span(next.waitMillis)}"))
-            if (next.restorationShort) { Txt(t("${home.title.with("을", "를")} ${(need * 100).toInt()}%까지 가꾸면 소식이 와요 · 지금 ${(part * 100).toInt()}%", "News comes once the ${home.titleEn} is ${(need * 100).toInt()}% restored · now ${(part * 100).toInt()}%")); Flow(part / need, color = Tint.Water) }
+            if (home.id !in state.unlockedHabitatIds) Txt(t("${home.title.with("을", "를")} 열면 소식이 와요", "News comes once the ${home.titleEn} is open"))
+            else if (next.restorationShort) { Txt(t("${home.title.with("을", "를")} ${(need * 100).toInt()}%까지 가꾸면 소식이 와요 · 지금 ${(part * 100).toInt()}%", "News comes once the ${home.titleEn} is ${(need * 100).toInt()}% restored · now ${(part * 100).toInt()}%")); Flow(part / need, color = Tint.Water) }
         }
     }
 }
@@ -204,7 +208,7 @@ internal fun LandSheet(vm: HavenViewModel, world: World, state: GameState, onClo
     val t = LocalTongue.current
     val first = remember { val x = world.glance?.x ?: 0f; if (x > 15.5f) 1 else if (x < -14.5f) 2 else 0 }
     var chosen by rememberSaveable { mutableIntStateOf(first) }; var times by rememberSaveable { mutableIntStateOf(0) }; val habitat = Habitat.entries[chosen]
-    Underlay(t("가꾸기", "Restore"), "land", onClose, {
+    Underlay(t("가꾸기", "Restore"), "land", onClose, steady = true, {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), Arrangement.SpaceBetween) {
             Picks(Habitat.entries.map { t(it.title, it.titleEn) }, chosen, "habitat", Modifier.weight(1f, fill = false)) { chosen = it; world.glide(Outlooks.centerOf(Habitat.entries[it])) }
         }

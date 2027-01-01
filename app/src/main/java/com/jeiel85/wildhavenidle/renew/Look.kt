@@ -30,19 +30,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
@@ -148,29 +152,47 @@ val PebbleShape: Shape = GenericShape { s, _ ->
 private fun DrawScope.leaf(at: Offset, length: Float, angle: Float, color: Color) = rotate(angle, at) { translate(at.x, at.y) { drawPath(leafPath(length), color) } }
 private fun leafPath(l: Float) = Path().apply { moveTo(0f, 0f); cubicTo(l * 0.18f, -l * 0.34f, l * 0.66f, -l * 0.36f, l, 0f); cubicTo(l * 0.66f, l * 0.30f, l * 0.20f, l * 0.30f, 0f, 0f); close() }
 
-/** 아래에서 올라오는 그늘. 윗가장자리는 잎이 겹쳐진 모양이다. [edge]만큼이 잎의 자리다. */
-fun Modifier.understory(edge: Dp = 26.dp, seed: Int = 3): Modifier = drawWithCache {
-    val e = edge.toPx(); val r = Random(seed); val n = (size.width / (e * 0.42f)).toInt() + 2
-    val back = List(n) { i -> Triple(Offset(i * e * 0.42f - e * 0.3f, e * (0.98f + r.nextFloat() * 0.25f)), e * (1.0f + r.nextFloat() * 0.45f), -90f + (r.nextFloat() - 0.5f) * 105f) }
-    val fill = Brush.verticalGradient(0f to Tint.Deep.copy(alpha = 0.94f), 0.35f to Tint.Deep.copy(alpha = 0.965f), 1f to Tint.Deep.copy(alpha = 0.985f), startY = e, endY = size.height)
-    onDrawBehind {
-        // 잎은 그늘 위쪽으로만 내밀어, 겹친 자리가 짙어 보이지 않게 먼저 그린다.
-        val layer = Tint.Deep.copy(alpha = 0.94f); val p = Path()
-        back.forEach { (at, l, a) -> val one = Path().apply { addPath(leafPath(l)) }; val m = androidx.compose.ui.graphics.Matrix().apply { translate(at.x, at.y); rotateZ(a) }; one.transform(m); p.op(p, one, androidx.compose.ui.graphics.PathOperation.Union) }
-        val body = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, e, size.width, size.height)) }; p.op(p, body, androidx.compose.ui.graphics.PathOperation.Difference)
-        drawPath(p, layer); drawRect(fill, Offset(0f, e), Size(size.width, size.height - e))
+/** 줄지어 선 잎을 한 모양으로 잇는다. */
+private fun CacheDrawScope.leaves(r: Random, root: Float, step: Float, low: Float, high: Float, spread: Float) = Path().also { all ->
+    var x = -step
+    while (x < size.width + step) {
+        val one = leafPath(low + (high - low) * r.nextFloat()); one.transform(Matrix().apply { translate(x, root); rotateZ(-90f + (r.nextFloat() - 0.5f) * spread) }); all.addPath(one); x += step * (0.65f + r.nextFloat() * 0.7f)
     }
 }
 
-/** 위에서 드리운 그늘. 아래로 갈수록 옅어진다. */
-fun Modifier.canopy(seed: Int = 8): Modifier = drawWithCache {
-    val u = 17.dp.toPx(); val r = Random(seed); val h = size.height
-    val fade = Brush.verticalGradient(0f to Tint.Deep.copy(alpha = 0.92f), 0.60f to Tint.Deep.copy(alpha = 0.78f), 0.80f to Tint.Deep.copy(alpha = 0.58f), 1f to Color.Transparent)
-    val leaves = List(26) { i ->
-        val left = i % 2 == 0; val k = i / 26f; val reach = size.width * (0.03f + 0.30f * (1 - k) * r.nextFloat())
-        Triple(Offset(if (left) reach - u else size.width - reach + u, h * (0.30f + k * 0.62f)), u * (1.1f + r.nextFloat() * 1.1f), if (left) 20f + r.nextFloat() * 65f else 95f + r.nextFloat() * 65f)
+/** 아래에서 올라오는 그늘. 윗가장자리는 겹겹이 선 잎과 풀줄기다. [edge]만큼이 잎의 자리다. */
+fun Modifier.understory(edge: Dp = 30.dp, seed: Int = 3): Modifier = drawWithCache {
+    val e = edge.toPx(); val r = Random(seed); val back = leaves(r, e * 1.10f, e * 0.40f, e * 0.75f, e * 1.22f, 84f); val front = leaves(r, e * 1.18f, e * 0.34f, e * 0.42f, e * 0.86f, 120f)
+    val stems = Path(); val heads = Path()
+    repeat((size.width / (e * 1.7f)).toInt()) { i ->
+        val x = (i + r.nextFloat()) * e * 1.7f; val lean = (r.nextFloat() - 0.5f) * e * 0.8f; val top = -e * (0.05f + r.nextFloat() * 0.38f)
+        stems.moveTo(x, e * 1.1f); stems.quadraticTo(x + lean * 0.2f, e * 0.45f, x + lean, top)
+        for (k in 0..3) { val q = k * e * 0.085f; heads.addOval(Rect(Offset(x + lean * (1f - k * 0.05f) + (if (k % 2 == 0) 1 else -1) * e * 0.035f, top + q), e * 0.042f)) }
     }
-    onDrawBehind { leaves.forEach { (at, l, a) -> leaf(at, l, a, Tint.Deep.copy(alpha = 0.55f)) }; drawRect(fade) }
+    // 잎의 뿌리를 덮는 물결진 둔덕. 잎과 둔덕과 그늘이 한 빛깔이라 이음매가 없다.
+    val ground = Path().apply { moveTo(0f, size.height); lineTo(0f, e); var x = 0f; while (x < size.width) { val w = e * (1.1f + r.nextFloat()); quadraticTo(x + w / 2, e * (0.62f + r.nextFloat() * 0.3f), x + w, e); x += w }; lineTo(size.width + e * 3, size.height); close() }
+    val fill = Brush.verticalGradient(0f to Color(0xFF10241A), 0.45f to Tint.Deep, 1f to Color(0xFF07110C), startY = 0f, endY = size.height.coerceAtLeast(1f)); val line = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round)
+    onDrawBehind {
+        clipRect(0f, -e, size.width, size.height) {
+            drawPath(stems, Color(0xFF29513A), style = line); drawPath(heads, Color(0xFF3B6B4B)); drawPath(back, Color(0xFF1D3D2B)); drawPath(front, fill); drawPath(ground, fill)
+        }
+    }
+}
+
+/** 위에서 드리운 그늘. 아래로 갈수록 옅어지고, 두 귀퉁이에 잔가지가 늘어진다. */
+fun Modifier.canopy(seed: Int = 8): Modifier = drawWithCache {
+    val u = 15.dp.toPx(); val r = Random(seed); val h = size.height
+    val fade = Brush.verticalGradient(0f to Tint.Deep.copy(alpha = 0.92f), 0.60f to Tint.Deep.copy(alpha = 0.78f), 0.80f to Tint.Deep.copy(alpha = 0.58f), 1f to Color.Transparent)
+    val twig = Path(); val leaf = Path()
+    for (side in 0..1) for (b in 0..1) {
+        val dir = if (side == 0) 1f else -1f; val x0 = if (side == 0) 0f else size.width; val y0 = h * (0.34f + b * 0.24f); val far = u * (4.4f - b * 1.5f + r.nextFloat()); val drop = h * (0.26f + r.nextFloat() * 0.10f)
+        twig.moveTo(x0, y0); twig.quadraticTo(x0 + dir * far * 0.55f, y0 + drop * 0.15f, x0 + dir * far, y0 + drop)
+        for (i in 1..9) {
+            val k = i / 9f; val x = x0 + dir * far * (1.1f * k * (1 - k) + k * k); val y = y0 + drop * (0.3f * k * (1 - k) + k * k); val one = leafPath(u * (1.25f - k * 0.45f)); val down = (if (i % 2 == 0) 1f else -1f) * (38f + r.nextFloat() * 22f)
+            one.transform(Matrix().apply { translate(x, y); rotateZ((if (side == 0) 28f + 30f * k else 152f - 30f * k) + down) }); leaf.addPath(one)
+        }
+    }
+    onDrawBehind { drawPath(leaf, Color(0xFF0E2117).copy(alpha = 0.90f)); drawPath(twig, Color(0xFF0E2117), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)); drawRect(fade) }
 }
 
 enum class Tone { SEED, LEAF, PLAIN }

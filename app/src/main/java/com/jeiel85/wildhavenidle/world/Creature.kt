@@ -24,6 +24,10 @@ class Creature(val species: Species, val beast: Beast, private val land: Land, s
     var vigor = 1f
     /** 회복하는 보금자리에서 산다. 거짓이면 야생으로 돌아간 동물. */
     var atHome = true
+    /** 제 서식지가 열릴 때까지 숲에서 지낸다. */
+    var guest = false
+    val baseX: Float get() = if (guest) -12.4f else if (atHome) species.x else species.wildX
+    val baseZ: Float get() = if (guest) (if (atHome) -0.2f else -10.5f) else if (atHome) species.z else species.wildZ
     /** 연출이 몸을 이끄는 동안에는 스스로 할 일을 고르지 않는다. */
     var scripted = false
     var drinkYaw = 0f

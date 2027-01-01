@@ -33,9 +33,11 @@ class DomainMappingTest {
         // 화면의 버튼은 이 값으로 켜지고 꺼진다(이전에는 종류·단계와 무관하게 25 고정이었다).
         assertEquals(50L, subject(state, "rabbit_001").supportCost)
         assertEquals(400L, subject(state, "lynx_001").supportCost)
+        // 산이 열리면 스라소니도 산의 다른 동물과 같은 셈을 쓴다.
+        assertEquals(1_200_000_000L, subject(state.copy(unlockedHabitatIds = setOf("forest_001", "mountain_001")), "lynx_001").supportCost)
         assertEquals(
             BalanceCalculator.calculateRecoverySupportCost(
-                baseCost = BalanceCalculator.getRecoveryBaseCost(definition("fox_001")),
+                baseCost = BalanceCalculator.getRecoveryBaseCost(definition("fox_001"), state.unlockedHabitatIds),
                 currentRecoveryStage = 4,
             ),
             subject(state, "fox_001").supportCost,

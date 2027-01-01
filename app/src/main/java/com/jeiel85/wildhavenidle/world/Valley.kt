@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** 골짜기에 사는 동물 하나. [vigor]는 회복한 정도, [family]는 야생에서 온 소식의 수. */
-class Resident(val id: String, val vigor: Float, val wild: Boolean, val family: Int)
+class Resident(val id: String, val vigor: Float, val wild: Boolean, val family: Int, /** 제 서식지가 아직 안개에 덮여 있어 숲에서 지낸다. */ val guest: Boolean = false)
 
 /** 저장된 게임을 골짜기의 모습으로 옮긴 것. [grow]는 [Scene.grow]와 같은 차례다. */
 class Outlook(val grow: FloatArray, val open: BooleanArray, val residents: List<Resident>)
@@ -63,8 +63,8 @@ class Valley(gl: Gl, source: Source, startHour: Float, private val rng: Random =
         for (k in homes.keys.filter { it !in want }) { herd.all.remove(homes.remove(k)); if (lens.follow != null && lens.follow !in herd.all) lens.watch(null) }
         for ((k, r) in want) {
             val c = homes[k]
-            if (c == null) { homes[k] = herd.add(r.id, !r.wild, k in young).also { it.vigor = r.vigor; it.key = k } }
-            else { c.vigor = r.vigor; if (c.atHome == r.wild && !c.scripted) { c.atHome = !r.wild } }
+            if (c == null) { homes[k] = herd.add(r.id, !r.wild, k in young, r.guest).also { it.vigor = r.vigor; it.key = k } }
+            else { c.vigor = r.vigor; if (c.atHome == r.wild && !c.scripted) { c.atHome = !r.wild }; if (c.guest != r.guest && !c.scripted) { c.guest = r.guest; herd.settle(c) } }
         }
     }
 

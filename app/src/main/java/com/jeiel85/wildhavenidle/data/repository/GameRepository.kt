@@ -119,7 +119,7 @@ class GameRepository(
         val definition = AnimalDefinitions.mvpAnimals.first { it.id == animalId }
         val animal = current.protectedAnimals.first { it.animalId == animalId }
         val cost = BalanceCalculator.calculateRecoverySupportCost(
-            baseCost = BalanceCalculator.getRecoveryBaseCost(definition),
+            baseCost = BalanceCalculator.getRecoveryBaseCost(definition, current.unlockedHabitatIds),
             currentRecoveryStage = animal.recoveryStage,
         )
 

@@ -22,12 +22,12 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
     private fun beast(name: String) = beasts.getOrPut(name) { Beast(name, source.open("$name.beast")) }
 
     /** 회복 중이거나 돌아간 동물을 들인다. [home]이 참이면 회복하는 보금자리에서 산다. */
-    fun add(id: String, home: Boolean, baby: Boolean = false): Creature {
-        val s = Species.find(id); val c = Creature(s, beast(s.mesh), land, rng.nextInt(), baby); c.atHome = home; settle(c); c.begin(if (c.species.perches) Act.PERCH else Act.STAND, rng.nextFloat() * 3); all += c; return c
+    fun add(id: String, home: Boolean, baby: Boolean = false, guest: Boolean = false): Creature {
+        val s = Species.find(id); val c = Creature(s, beast(s.mesh), land, rng.nextInt(), baby); c.atHome = home; c.guest = guest; settle(c); c.begin(if (c.species.perches) Act.PERCH else Act.STAND, rng.nextFloat() * 3); all += c; return c
     }
     /** 지금 사는 곳의 빈자리에 세운다. */
     fun settle(c: Creature) {
-        val s = c.species; val home = c.atHome; val p = Vec(); val cx = if (home) s.x else s.wildX; val cz = if (home) s.z else s.wildZ; spot(c, cx, cz, if (home) 1.4f else s.range, p, free = true); c.put(p.x, p.z); if (s.perches) perch(c, now = true)
+        val s = c.species; val home = c.atHome; val p = Vec(); spot(c, c.baseX, c.baseZ, if (home) 1.4f else s.range, p, free = true); c.put(p.x, p.z); if (s.perches) perch(c, now = true)
     }
 
     fun waterAt(x: Float, z: Float): Float { val l = if (x > 16f) 0f else land.level(x, z); return if (l == Land.NONE) -50f else l - Region.drought(grow, x) }
@@ -72,7 +72,7 @@ class Herd(private val valley: ValleyPainter, private val source: Source, privat
     }
 
     private fun decide(c: Creature, night: Boolean) {
-        val s = c.species; val r = rng.nextFloat(); val tired = 1 - c.vigor; val sleepy = (night != s.nocturnal); val p = Vec(); val hx = if (c.atHome) s.x else s.wildX; val hz = if (c.atHome) s.z else s.wildZ; val range = s.range * (if (c.atHome) mix(0.35f, 1f, c.vigor) else 1.5f)
+        val s = c.species; val r = rng.nextFloat(); val tired = 1 - c.vigor; val sleepy = (night != s.nocturnal); val p = Vec(); val hx = c.baseX; val hz = c.baseZ; val range = s.range * (if (c.atHome) mix(0.35f, 1f, c.vigor) else 1.5f)
         if (c.vigor < 0.12f) { if (r < 0.75f) c.begin(if (sleepy || r < 0.4f) Act.SLEEP else Act.LIE, 8f + rng.nextFloat() * 10) else c.begin(Act.STAND, 2f + rng.nextFloat() * 3); return }
         if (s.perches) { if (r < 0.30f + 0.2f * c.vigor && c.vigor > 0.45f) perch(c, false) else c.begin(if (sleepy) Act.SLEEP else Act.PERCH, 4f + rng.nextFloat() * 7); return }
         if (sleepy && r < 0.62f) { if (c.act == Act.LIE || c.act == Act.SLEEP || r < 0.3f) c.begin(Act.SLEEP, 14f + rng.nextFloat() * 16) else if (spot(c, hx, hz, 1.6f, p)) c.go(p.x, p.z, false, Act.SLEEP) else c.begin(Act.SLEEP, 14f); return }

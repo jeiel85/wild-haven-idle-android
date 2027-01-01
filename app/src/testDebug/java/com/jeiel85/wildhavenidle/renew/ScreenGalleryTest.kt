@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -51,6 +52,7 @@ import com.jeiel85.wildhavenidle.world.Mark
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -111,6 +113,9 @@ class ScreenGalleryTest {
     private lateinit var store: MemoryStore
     private lateinit var world: StillWorld
     private var hideText by mutableStateOf(false)
+    private val weak = ArrayList<String>()
+
+    @After fun everyWordCanBeRead() = assertEquals("읽기 어려운 글", emptyList<String>(), weak)
 
     private fun animals(count: Int, returned: Int = 0) = AnimalDefinitions.mvpAnimals.take(count).mapIndexed { i, d ->
         if (i < returned) ProtectedAnimal(d.id, 20, T0, T0 - 86_400_000L * 9) else ProtectedAnimal(d.id, if (i == returned) 20 else 3 + i % 9, T0, restFrom = if (i % 3 == 0) T0 - 60_000 else T0 - 86_400_000)
@@ -132,7 +137,7 @@ class ScreenGalleryTest {
     }
 
     // 화면 시계와 안드로이드 메인 루퍼(뷰모델의 지연)를 함께 흘린다.
-    private fun run(millis: Long) { repeat((millis / 250).toInt().coerceAtLeast(1)) { rule.mainClock.advanceTimeBy(250); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)) } }
+    private fun run(millis: Long) { repeat((millis / 250).toInt().coerceAtLeast(1)) { Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(250); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)) } }
     private fun tap(tag: String) { rule.onNodeWithTag(tag).performClick(); run(1_000) }
     private fun has(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
@@ -154,7 +159,7 @@ class ScreenGalleryTest {
             // 가장 나쁜 자리 2%를 본다. 점 하나의 튐으로 판단하지 않는다.
             val worst = all.sorted()[all.size / 50]; val need = if (size >= 24f) 3.0f else 4.5f
             measured += Triple(name, worst / need, "%.2f (필요 %.1f) %s sp".format(worst, need, size))
-            assertTrue("$name: 대비 %.2f < %.1f (글 크기 %s, 자리 %s)".format(worst, need, size, box), worst >= need)
+            if (worst < need) weak += "$name: 대비 %.2f < %.1f (글 크기 %s, 자리 %s)".format(worst, need, size, box)
         }
     }
 
@@ -177,7 +182,7 @@ class ScreenGalleryTest {
         rule.mainClock.advanceTimeBy(300); shot("09_gathered")
         assertTrue(vm.pending.value > 0.0)
         run(1_000)
-        assertEquals(901, store.gameState.value.lightsCollected)
+        assertEquals(901L, store.gameState.value.lightsCollected)
         tap("claim"); shot("10_goal_claimed"); assertEquals(1, store.gameState.value.goalIndex)
     }
 
@@ -190,7 +195,7 @@ class ScreenGalleryTest {
         run(400)
         viewModel.collectLight(1, false)
         run(4_000)
-        assertEquals(902, store.gameState.value.lightsCollected)
+        assertEquals(902L, store.gameState.value.lightsCollected)
         assertEquals(0.0, viewModel.pending.value, 1e-3)
     }
 
