@@ -188,7 +188,8 @@ try:
     # 쓰던 대로 된다: 돌보고, 돌려보내고, 가꾸고, 다시 켜도 남는다.
     tap("^Care$"); wait("^Return$"); time.sleep(1); shot("7-care"); tap("^Care · \\d+$", pick=0); time.sleep(3); tap("^Return$"); wait("is home", 120); time.sleep(1); shot("8-returned"); tap("^Continue$")
     wait("^Restore$", 60); time.sleep(1); tap("^Restore$"); wait("Shrubs|restored"); time.sleep(1); shot("9-restore"); tap("^Close$"); time.sleep(1)
-    tap("^Tracks$"); wait("^Searching|^See what was found"); time.sleep(1); shot("10-tracks"); tap("^Close$"); time.sleep(1); tap("^Field guide$"); wait("^Met 7 / 17"); time.sleep(1); shot("11-guide"); need("Restore" not in words(), "도감 아래에 가려진 단추는 읽히지 않는다"); tap("^Close$"); time.sleep(1)
+    # 탐사가 끝나는 순간 판이 짧아져 단추가 내려간다. 읽고 누르는 사이에 겹치지 않도록 끝난 것을 보고 닫는다(심어 둔 탐사는 6분이면 끝난다).
+    tap("^Tracks$"); wait("^See what was found", 400); time.sleep(1); shot("10-tracks"); tap("^Close$"); time.sleep(1); tap("^Field guide$"); wait("^Met 7 / 17"); time.sleep(1); shot("11-guide"); need("Restore" not in words(), "도감 아래에 가려진 단추는 읽히지 않는다"); tap("^Close$"); time.sleep(1)
     tap("^Settings$"); wait("^Remove ads$"); wait("Bought"); need(True, "광고 제거 구매가 남아 있다"); shot("12-settings"); tap("^Close$"); time.sleep(4)
     adb("shell", "input", "keyevent", "3"); time.sleep(3); adb("shell", "am", "force-stop", PKG); last = read_save(); c = animals(last["protected_animals"])
     need(len(c["fox_001"]) > 2 and c["fox_001"][2].isdigit(), "여우가 야생으로 돌아갔다"); need(int(c["deer_001"][0]) > 7, "돌본 꽃사슴의 단계가 올랐다"); need(last["valley_seen"], "둘러보기는 한 번만")

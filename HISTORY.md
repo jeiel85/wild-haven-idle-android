@@ -4,6 +4,7 @@
 
 - 작업: 사용자 결정에 따라 기기에 보이는 이름을 `Wild Haven Idle`에서 `와일드 헤이븐`(한국어)과 `Wild Haven`(그 밖)으로 바꿈. 스토어 이름도 같게 맞춤. 영어 도감에서 기록이 하나일 때 `1 notes`로 나오던 것을 `1 note`로 고치고 영어 스크린샷 한 장을 다시 뽑음.
 - 변경 파일: `res/values/strings.xml`, `res/values-ko/strings.xml`(신규), `renew/Notebook.kt`, `ScreenGalleryTest.kt`(이름과 단수형 확인), `store-graphics/`.
+- 덮어 설치 점검(`tools/device/upgrade_check.py`): 흔적 판의 닫기 자리를 읽은 뒤 누르기 전에 탐사가 끝나면 판이 짧아져 빈 곳을 눌렀음. 탐사가 끝난 것을 보고 닫게 함. 앱의 동작은 바꾸지 않음.
 - 경위: PR #17을 합친 커밋에 `v1.0.0` 태그를 먼저 올렸다가, 이름을 고치려고 `Android Release`와 `Play release`를 빌드 전에 취소함. 그 태그로 나간 릴리스는 없음.
 
 ## 2027-01-02 — 1.0.0 동물 얼굴 다시 만들기 (PR #17)
