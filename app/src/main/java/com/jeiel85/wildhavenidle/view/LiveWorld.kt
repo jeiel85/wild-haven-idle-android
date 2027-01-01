@@ -5,10 +5,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import android.view.Choreographer
+import android.view.Surface
+import android.view.SurfaceHolder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +59,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     @Volatile private var touched = System.nanoTime()
 
     // 아래는 그리는 스레드에서만 만진다.
-    private var gl: DeviceGl? = null; private var valley: Valley? = null; private val pace = Pace(kept.getInt(KEY, Pace.START))
+    private var gl: DeviceGl? = null; private var valley: Valley? = null; private val pace = Pace(kept.getInt(KEY, Pace.NEW))
     private var width = 0; private var height = 0; private var before = 0L; private var hour = -1f; private var dead = false
     /** 지금 도는 연출과 지켜보는 동물. 그림판을 잃고 골짜기를 새로 지으면 이것부터 되돌린다. 그러지 않으면 화면은 끝나지 않는 연출을 기다린다. */
     private var reel: Pair<Reel, String>? = null; private var watched: String? = null
@@ -80,13 +84,20 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     override fun resume() { visible = true; view?.onResume(); Choreographer.getInstance().run { removeFrameCallback(this@LiveWorld); postFrameCallback(this@LiveWorld) } }
     override fun pause() { visible = false; Choreographer.getInstance().removeFrameCallback(this); view?.onPause() }
 
+    /** 화면이 실제로 바뀌는 간격과, 기기가 뜨거운지. */
+    @Volatile private var beat = 16_666_667L; private var last = 0L
+    private val power = app.getSystemService(PowerManager::class.java); @Volatile private var hot = false; private var felt = 0L
+
     private fun interval(): Long {
-        val quiet = System.nanoTime() - touched > QUIET_AFTER
+        val quiet = hot || System.nanoTime() - touched > QUIET_AFTER
         return if (pace.crawling) 1_000_000_000L / Pace.CRAWL else if (resting) 1_000_000_000L / 15 else if (quiet) 1_000_000_000L / 30 else 1_000_000_000L / 60
     }
     override fun doFrame(now: Long) {
         if (!visible) return
-        if (now - asked > interval() - 4_000_000L) { asked = now; view?.requestRender() }
+        val d = now - last; last = now; if (d in 4_000_000L..40_000_000L) beat = min(d, beat + beat / 200)
+        // 뜨거워지면 덜 자주 그려 식힌다.
+        if (Build.VERSION.SDK_INT >= 29 && now - felt > 5_000_000_000L) { felt = now; hot = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE }
+        if (now - asked > interval() - EARLY) { asked = now; view?.requestRender() }
         Choreographer.getInstance().postFrameCallback(this)
     }
 
@@ -95,6 +106,12 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
             GLSurfaceView(c).also { v ->
                 v.setEGLContextClientVersion(3); v.setEGLConfigChooser(8, 8, 8, 0, 0, 0); v.preserveEGLContextOnPause = true
                 v.setRenderer(this); v.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY; view = v; if (!visible) v.onPause()
+                // 90Hz 화면에서 60장은 고르게 나오지 않는다. 기기가 고를 수 있게 바라는 빠르기를 알린다.
+                if (Build.VERSION.SDK_INT >= 30) v.holder.addCallback(object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(h: SurfaceHolder) { h.surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
+                    override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, t: Int) = Unit
+                    override fun surfaceDestroyed(h: SurfaceHolder) = Unit
+                })
             }
         }, modifier, onRelease = { if (view === it) view = null })
     }
@@ -117,9 +134,11 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
         val now = System.nanoTime(); val dt = if (before == 0L) 1 / 60f else (now - before) / 1e9f; before = now
         while (true) (orders.poll() ?: break)(v)
         v.cover = cover; v.aside = aside; v.update(dt, calm); hour = v.hour
-        val looking = pace.looking; val t = System.nanoTime(); v.stage.render(v.scene, 0, width, height)
-        val moved = if (looking) { gl!!.finish(); pace.took((System.nanoTime() - t) / 1e6f) } else pace.passed(dt * 1000, interval() / 1e6f)
-        if (moved) { fit(); kept.edit { putInt(KEY, pace.tier) }; Log.i(TAG, "detail ${pace.tier}${if (pace.crawling) ", slow" else ""}") }
+        v.stage.render(v.scene, 0, width, height)
+        // 화면이 바뀌는 때에 맞춰 그리므로, 바란 간격은 그 간격의 배수가 된다.
+        val one = beat; val due = ((interval() - EARLY + one - 1) / one).coerceAtLeast(1) * one; val memo = pace.memo
+        if (pace.passed(dt * 1000, due / 1e6f)) { fit(); Log.i(TAG, "detail ${pace.tier}${if (pace.crawling) ", slow" else ""}") }
+        if (pace.memo != memo) kept.edit { putInt(KEY, pace.memo) }
         while (true) { val h = v.happenings.removeFirstOrNull() ?: break; if (h is Happening.Ended) reel = null; told += h }
         newest = v.glance(); if (posted.compareAndSet(false, true)) main.post(::hand)
     }
@@ -149,7 +168,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     }
 
     companion object {
-        private const val TAG = "Valley"; private const val KEY = "valley_detail"; private const val QUIET_AFTER = 25_000_000_000L
+        private const val TAG = "Valley"; private const val KEY = "valley_detail"; private const val EARLY = 4_000_000L; private const val QUIET_AFTER = 25_000_000_000L
         /** 이 기기가 골짜기를 그릴 수 있는지(OpenGL ES 3.0). */
         fun fits(context: Context) = context.getSystemService(ActivityManager::class.java).deviceConfigurationInfo.reqGlEsVersion >= 0x30000
     }

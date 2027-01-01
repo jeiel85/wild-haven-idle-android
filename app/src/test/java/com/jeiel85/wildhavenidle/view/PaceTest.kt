@@ -6,27 +6,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PaceTest {
-    /** [cost]는 단계마다 한 장을 그리는 데 걸리는 시간. 첫 장은 셰이더를 올리느라 늘 느리다. */
-    private fun settle(pace: Pace, cost: (Int) -> Float): Int { var n = 0; while (pace.looking && n < 200) { pace.took(if (n == 0) 900f else cost(pace.tier)); n++ }; return n }
+    private val asked = 16.7f
 
-    @Test fun aStrongPhoneGoesAllTheWayUp() { val p = Pace(); settle(p) { 1.2f + it }; assertEquals(Pace.TIERS.lastIndex, p.tier); assertFalse(p.crawling) }
-
-    @Test fun aPhoneStaysWhereFramesFit() { val p = Pace(); settle(p) { listOf(3f, 5f, 8f, 17f, 30f)[it] }; assertEquals(2, p.tier) }
-
-    @Test fun climbingTooHighComesBackOnceAndStays() {
-        val p = Pace(1); settle(p) { listOf(2f, 4f, 6f, 16f, 30f)[it] }; assertEquals(2, p.tier); assertFalse(p.looking)
+    /** [seconds] 동안 그린다. [cost]는 단계마다 한 장에 드는 시간이고, 단계를 바꾼 첫 장은 늘 느리다. 그린 장수를 돌려준다. */
+    private fun run(p: Pace, seconds: Float, want: Float = asked, cost: (Int) -> Float): Int {
+        var spent = 0f; var n = 0; var fresh = true
+        while (spent < seconds * 1000) { val ms = if (fresh) 300f else maxOf(want, cost(p.tier)); fresh = p.passed(ms, want); spent += ms; n++; if (p.crawling) break }
+        return n
     }
 
-    @Test fun aWeakPhoneGoesDownButKeepsMoving() { val p = Pace(); settle(p) { listOf(12f, 20f, 34f, 60f, 90f)[it] }; assertEquals(0, p.tier); assertFalse(p.crawling) }
+    @Test fun aStrongPhoneReachesTheTopWithinSeconds() { val p = Pace(); run(p, 5f) { 3f + it * 2 }; assertEquals(Pace.TIERS.lastIndex, p.tier); assertFalse(p.crawling) }
+
+    /** 한가한 그래픽 칩은 느리게 돈다. 켜자마자 느린 것은 벅찬 것이 아니다. */
+    @Test fun aSleepyGraphicsChipIsNotAWeakOne() {
+        val p = Pace(); var n = 0; run(p, 8f) { if (n++ < 20) 34f else 12f }; assertEquals(Pace.TIERS.lastIndex, p.tier)
+    }
+
+    @Test fun aPhoneStaysWhereFramesFitAndTriesHigherOnlyOnce() {
+        val p = Pace(); val seen = ArrayList<Int>(); run(p, 30f) { if (seen.lastOrNull() != it) seen += it; listOf(3f, 5f, 9f, 24f, 40f)[it] }
+        assertEquals(2, p.tier); assertEquals(listOf(2, 3, 2), seen)
+    }
+
+    @Test fun whatWasLearnedIsKeptForNextTime() {
+        val first = Pace(); run(first, 30f) { listOf(3f, 5f, 9f, 24f, 40f)[it] }
+        val next = Pace(first.memo); assertEquals(2, next.tier); val seen = HashSet<Int>(); run(next, 30f) { seen += it; listOf(3f, 5f, 9f, 24f, 40f)[it] }; assertEquals(setOf(2), seen)
+    }
+
+    @Test fun aWeakPhoneGoesDownButKeepsMoving() { val p = Pace(); run(p, 20f) { listOf(12f, 22f, 36f, 60f, 90f)[it] }; assertEquals(0, p.tier); assertFalse(p.crawling) }
 
     /** 그래픽 칩이 없는 기기(CI 에뮬레이터)에서는 드물게 그려 단추가 늦어지지 않게 한다. */
-    @Test fun withoutAGraphicsChipItCrawls() { val p = Pace(); val frames = settle(p) { 400f + it * 900f }; assertEquals(0, p.tier); assertTrue(p.crawling); assertTrue("오래 재지 않는다: $frames", frames <= 6) }
+    @Test fun withoutAGraphicsChipItCrawlsAtOnce() { val p = Pace(); val frames = run(p, 60f) { 400f + it * 900f }; assertEquals(0, p.tier); assertTrue(p.crawling); assertTrue("오래 재지 않는다: $frames", frames <= 6) }
 
-    @Test fun aPhoneThatGetsHotStepsDownOnlyAfterAWhile() {
-        val p = Pace(); settle(p) { 9f }; val at = p.tier
-        repeat(89) { assertFalse(p.passed(40f, 16.7f)) }; assertEquals(at, p.tier)
-        var moved = false; repeat(120) { moved = p.passed(40f, 16.7f) || moved }; assertTrue(moved); assertEquals(at - 1, p.tier)
+    @Test fun aPhoneThatGetsHotStepsDownOnlyAfterAWhileAndRemembersItsBest() {
+        val p = Pace(); run(p, 6f) { 5f }; val at = p.tier; val memo = p.memo
+        repeat(60) { assertFalse(p.passed(40f, asked)) }; assertEquals(at, p.tier)
+        var moved = false; repeat(120) { if (!moved) moved = p.passed(40f, asked) }; assertTrue(moved); assertEquals(at - 1, p.tier); assertEquals(memo, p.memo)
     }
 
-    @Test fun aShortPauseIsNotSlowness() { val p = Pace(); settle(p) { 9f }; val at = p.tier; repeat(400) { p.passed(if (it % 50 == 0) 4_000f else 16.7f, 16.7f) }; assertEquals(at, p.tier) }
+    @Test fun aShortPauseIsNotSlowness() { val p = Pace(); run(p, 6f) { 5f }; val at = p.tier; repeat(600) { p.passed(if (it % 50 == 0) 4_000f else asked, asked) }; assertEquals(at, p.tier) }
+
+    /** 판을 열어 두면 일부러 드물게 그린다. 그때는 더 올려도 되는지 알 수 없다. */
+    @Test fun drawingRarelyOnPurposeProvesNothing() { val p = Pace(); run(p, 20f, want = 66.7f) { 5f }; assertEquals(Pace.START, p.tier); assertEquals(Pace.NEW, p.memo) }
 }
