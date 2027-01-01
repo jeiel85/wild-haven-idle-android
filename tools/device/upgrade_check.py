@@ -63,7 +63,16 @@ def words():
 def tap(pattern, seconds=60, pick=-1): label, x, y = wait(pattern, seconds)[pick]; adb("shell", "input", "tap", str(x), str(y)); print("눌렀다:", label.replace("\n", " "), flush=True)
 
 
-def start(): adb("shell", "am", "start", "-W", "-n", f"{PKG}/.renew.MainActivity")
+def front(): return adb("shell", "dumpsys window | grep mCurrentFocus", check=False)
+
+
+def start():
+    """앱을 켜고 앞에 머무는지 본다. 갓 켠 에뮬레이터는 홈 화면이 뒤늦게 떠서 앱을 덮기도 한다."""
+    for _ in range(6):
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.renew.MainActivity")
+        time.sleep(5)
+        if PKG in front(): return
+        print("앱이 앞에 없어 다시 부른다:", front().strip()[-90:], flush=True)
 
 
 def logs():
@@ -119,6 +128,10 @@ def need(ok, text):
 
 if f"package:{PKG}" in adb("shell", "pm", "list", "packages", PKG).split(): raise SystemExit("앱이 이미 깔려 있어 멈춘다")
 adb("root"); time.sleep(4); adb("wait-for-device")
+for _ in range(40):  # 홈 화면이 자리 잡을 때까지
+    if "auncher" in front(): break
+    time.sleep(3)
+time.sleep(10)
 try:
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("logcat", "-c")
     # 배포된 0.8.0: 켜서 저장을 만들게 하고, 한참 가꾼 저장을 그 자리에 넣어 0.8.0이 직접 읽고 다시 적게 한다.
@@ -141,7 +154,7 @@ try:
 
     # 기록은 그대로 둔 채 그 위에.
     adb("install", "-r", "-g", NEW); print("새 판", re.search(r"versionName=\S+", adb("shell", "dumpsys", "package", PKG))[0], flush=True)
-    start(); time.sleep(3); shot("4-new-waking"); wait("The valley has come alive", 240); time.sleep(2); view = shot("5-new-welcome"); logs()
+    start(); shot("4-new-waking"); wait("The valley has come alive", 240); time.sleep(2); view = shot("5-new-welcome"); logs()
     need(ImageStat.Stat(view.crop((0, 0, view.width, view.height // 2))).stddev[1] > 12, "골짜기가 기기에서 그려졌다")
     time.sleep(3); after = read_save()
     need(after["care_point"] >= before["care_point"], f"보호 포인트 {before['care_point']:.0f} → {after['care_point']:.0f}")

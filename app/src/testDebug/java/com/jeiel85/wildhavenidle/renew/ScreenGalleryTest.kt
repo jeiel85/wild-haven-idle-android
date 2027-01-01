@@ -40,6 +40,7 @@ import com.jeiel85.wildhavenidle.domain.haven.FieldNotes
 import com.jeiel85.wildhavenidle.domain.haven.Habitat
 import com.jeiel85.wildhavenidle.domain.haven.HavenEconomy
 import com.jeiel85.wildhavenidle.domain.haven.Recovery
+import com.jeiel85.wildhavenidle.domain.haven.Trails
 import com.jeiel85.wildhavenidle.shop.DailyCount
 import com.jeiel85.wildhavenidle.shop.Extras
 import com.jeiel85.wildhavenidle.shop.LocalStore
@@ -209,11 +210,11 @@ class ScreenGalleryTest {
         val wild = listOf("rabbit_001", "hedgehog_001", "fox_001", "squirrel_001", "owl_001"); val inCare = listOf("deer_001" to 20, "lynx_001" to 7, "raccoondog_001" to 16, "mandarin_001" to 14, "otter_001" to 12, "kingfisher_001" to 10, "heron_001" to 8, "crane_001" to 4)
         val s = GameState.initial(T0).copy(
             protectedAnimals = wild.map { ProtectedAnimal(it, 20, T0, T0 - 86_400_000L * 2) } + inCare.map { (id, stage) -> ProtectedAnimal(id, stage, T0, restFrom = T0 - 86_400_000) }, valleySeen = true, lastDailyBonusClaimedAtMillis = T0,
-            discoveredAnimalIds = (wild + inCare.map { it.first }).toSet(), unlockedHabitatIds = Habitat.entries.map { it.id }.toSet(), lightsCollected = 1900, goalIndex = 25, families = wild.associateWith { 1 }, traces = mapOf("waterdeer_001" to 2),
-            sights = FieldNotes.all.filter { it.animalId in wild }.drop(3).map { it.id }.toSet() + setOf("deer_001.lie", "raccoondog_001.dig", "raccoondog_001.drink", "mandarin_001.swim", "otter_001.swim", "lynx_001.drink"),
-            expeditions = listOf(Expedition("goral_001", true, T0 + 1_260_000)), facilities = mapOf("shrub" to 80, "path" to 69, "clinic" to 63, "reed" to 46, "waterway" to 42, "hide" to 36, "azalea" to 16, "cascade" to 11, "ridge" to 2),
+            discoveredAnimalIds = (wild + inCare.map { it.first }).toSet(), unlockedHabitatIds = Habitat.entries.map { it.id }.toSet(), lightsCollected = 1900, goalIndex = 25, families = wild.associateWith { 3 }, traces = mapOf("waterdeer_001" to 2),
+            sights = FieldNotes.all.filter { it.animalId in wild }.dropLast(2).map { it.id }.toSet() + setOf("deer_001.lie", "raccoondog_001.dig", "raccoondog_001.drink", "mandarin_001.swim", "otter_001.swim", "lynx_001.drink"),
+            facilities = mapOf("shrub" to 80, "path" to 69, "clinic" to 63, "reed" to 46, "waterway" to 42, "hide" to 36, "azalea" to 16, "cascade" to 11, "ridge" to 2),
         )
-        return s.copy(carePoint = HavenEconomy.production(s) * 340)
+        return s.copy(carePoint = HavenEconomy.production(s) * 340, expeditions = listOf(Expedition(Trails.open(s).first { it.habitat == Habitat.MOUNTAIN }.animalId, true, T0 + 260_000)))
     }
 
     /** 스토어 등록정보에 올릴 화면(9:16). store-graphics/screenshots.py가 가져간다. */
