@@ -108,7 +108,8 @@ def mouth(b,w,back=.60,low=.58,col=(.13,.085,.072),lip=.95,rise=.10):
     """코 밑에서 내려와 양옆으로 갈라지는 입선. back은 입꼬리가 닿는 자리(주둥이 길이의 몫)."""
     F,U=axes(b); a0,nz=b.muz[0],b.muz[1]; m0,m1=b.mouth; ax=lambda s:a0+(nz-F*m1-a0)*s; rad=lambda s:m0+(m1-m0)*s
     for x in(1,-1):
-        P=[b.nose-U*(b.nosz[1]*.75)+F*m1*.5,ax(1)+F*m1*.9-U*m1*(low-.16)]+[ax(s)+np.array([x*rad(s)*1.3*k,0,0])+F*m1*f-U*rad(s)*(low+dip-rise*(1-s)*2) for s,k,f,dip in((lip,.50,.8,.02),(.88,1,.3,.16),(.70,1,0,.14),(.52,1,0,.06),(back,1,0,0))]; P=spline(P,18); ribbon(b,P,w*np.interp(np.linspace(0,1,18),[0,.15,.5,1],[.8,1,.9,.15]),col,off=max(.0009,m1*.075))
+        P=[b.nose-U*(b.nosz[1]*.75)+F*m1*.5,ax(1)+F*m1*.9-U*m1*(low-.16)]+[ax(s)+np.array([x*rad(s)*1.3*k,0,0])+F*m1*f-U*rad(s)*(low+dip-rise*(1-s)*2) for s,k,f,dip in((lip,.50,.8,.02),(.88,1,.3,.16),(.70,1,0,.14),(.52,1,0,.06),(back,1,0,0))]; P=spline(P,60); P[:,0]=x*np.maximum(0,x*P[:,0]); off=max(.0009,m1*.075); q=settle(skin(b),P); deep=np.where((hair_of(b,q,normal(skin(b),q))*b.fur>off*.9)&(np.arange(60)>16))[0]; P=spline(P[:max(20,deep[0]) if len(deep) else 60],18) # 털이 선을 덮기 시작하는 데서 끝낸다
+        ribbon(b,P,w*np.interp(np.linspace(0,1,18),[0,.15,.5,1],[.8,1,.9,.12]),col,off=off)
 def lock(b,bone,p,d,up,L,W,col,tip=None,sag=.25,n=5,flat=.16):
     """털 다발 하나: 밑이 묻히고 끝이 뾰족한 잎 모양. 앞뒤 두 겹."""
     p=np.array(p,float); d=unit(d); s=unit(np.cross(d,up)); u=np.cross(s,d); g=np.linspace(0,1,n+1); w=W*.5*np.interp(g,[0,.25,.6,.85,1],[.55,1,.80,.38,.03]); tip=col if tip is None else tip
