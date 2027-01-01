@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.Role.Companion.Switch
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -49,9 +50,9 @@ import com.jeiel85.wildhavenidle.domain.haven.FieldNotes
 import com.jeiel85.wildhavenidle.domain.haven.HavenHomes
 import java.io.File
 
-/** 화면 가득한 그늘. */
+/** 화면 가득한 그늘. 이름을 달아 두면 화면 낭독기가 열린 것을 알리고, 아래에 가려진 것은 읽지 않는다. */
 @Composable
-private fun Cover(tag: String, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(Tint.Deep.copy(alpha = 0.965f)).still().windowInsetsPadding(WindowInsets.safeDrawing).testTag("sheet_$tag"), Alignment.TopCenter) { content() }
+private fun Cover(tag: String, title: String, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(Tint.Deep.copy(alpha = 0.965f)).still().semantics { paneTitle = title }.windowInsetsPadding(WindowInsets.safeDrawing).testTag("sheet_$tag"), Alignment.TopCenter) { content() }
 
 /** 도감. 만난 동물은 사진처럼, 아직 만나지 못한 동물은 어둑하게 보인다. */
 @Composable
@@ -59,7 +60,7 @@ internal fun Notebook(state: GameState, now: Long, files: File, start: String?, 
     val t = LocalTongue.current; var open by rememberSaveable { mutableStateOf(start) }; val list = remember(state.protectedAnimals) { DomainMapping.buildWildlifeList(state) }
     // 한 마리를 펼쳐 보고 돌아와도 보던 자리에 머문다.
     val place = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-    Cover("book") {
+    Cover("book", t("도감", "Field guide")) {
         val one = list.find { it.id == open }
         if (one != null) { BackHandler { open = null }; Page(state, one, now, files, onSit) { open = null }; return@Cover }
         LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.widthIn(max = 760.dp).fillMaxSize().padding(horizontal = 16.dp).testTag("pages"), place, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -116,7 +117,7 @@ private fun Page(state: GameState, w: WildlifeSubject, now: Long, files: File, o
 @Composable
 internal fun Settings(onReset: () -> Unit, onClose: () -> Unit) {
     val t = LocalTongue.current; val audio = LocalAudio.current; var asking by remember { mutableStateOf(false) }
-    Cover("settings") {
+    Cover("settings", t("설정", "Settings")) {
         Column(Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { Txt(t("설정", "Settings"), Modifier.weight(1f), size = 28.sp, voice = Voice.TITLE); Knob(t("닫기", "Close"), onClose, Modifier.testTag("close"), Tint.Lift, Glyph.close) }
             Toggle(t("효과음", "Sound effects"), "sound", audio?.soundOn ?: true) { audio?.soundOn = it }

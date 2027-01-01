@@ -125,10 +125,10 @@ fun HavenApp(viewModel: HavenViewModel, world: World, start: Sheet? = null, besi
     }
 }
 
-/** 골짜기를 불러오는 동안의 첫 화면. */
+/** 골짜기를 불러오는 동안의 첫 화면. 뒤에 이미 놓인 단추가 눌리거나 읽히지 않게 덮는다. */
 @Composable
 private fun Waking() {
-    Column(Modifier.fillMaxSize().background(Tint.Deep).testTag("waking").padding(32.dp), Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(Tint.Deep).still().semantics(mergeDescendants = true) {}.testTag("waking").padding(32.dp), Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         Txt("WILD HAVEN", size = 34.sp, voice = Voice.TITLE, align = TextAlign.Center)
         Txt(LocalTongue.current("물이 돌아오는 골짜기", "Where the water comes back"), color = Tint.Haze, align = TextAlign.Center)
         Txt("EL Studio", Modifier.padding(top = 28.dp), size = 13.sp, color = Tint.Haze)

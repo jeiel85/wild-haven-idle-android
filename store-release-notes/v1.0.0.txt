@@ -18,7 +18,7 @@ Wild Haven has been rebuilt from the ground up.
 - Sit beside an animal and photograph three moments of each.
 - Grass and water return as you tend the land.
 - News comes from the animals you returned to the wild.
-- Added water, daytime and night sounds, with their own switch.
+- New water, day and night sounds have their own switch.
 
 Your points, animals, facilities, field guide and purchase all carry over.
 </en-US>

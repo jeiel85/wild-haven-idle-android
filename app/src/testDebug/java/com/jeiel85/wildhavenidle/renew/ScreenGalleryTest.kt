@@ -206,7 +206,7 @@ class ScreenGalleryTest {
 
     /** 사흘째쯤의 보호구역. 시설과 기록은 봇(tools/world/Pacing.kt)이 거쳐 간 값이다. */
     private fun thirdDay(): GameState {
-        val wild = listOf("rabbit_001", "hedgehog_001", "fox_001", "squirrel_001", "owl_001"); val inCare = listOf("deer_001" to 20, "raccoondog_001" to 16, "mandarin_001" to 14, "otter_001" to 12, "kingfisher_001" to 10, "heron_001" to 8, "lynx_001" to 7, "crane_001" to 4)
+        val wild = listOf("rabbit_001", "hedgehog_001", "fox_001", "squirrel_001", "owl_001"); val inCare = listOf("deer_001" to 20, "lynx_001" to 7, "raccoondog_001" to 16, "mandarin_001" to 14, "otter_001" to 12, "kingfisher_001" to 10, "heron_001" to 8, "crane_001" to 4)
         val s = GameState.initial(T0).copy(
             protectedAnimals = wild.map { ProtectedAnimal(it, 20, T0, T0 - 86_400_000L * 2) } + inCare.map { (id, stage) -> ProtectedAnimal(id, stage, T0, restFrom = T0 - 86_400_000) }, valleySeen = true, lastDailyBonusClaimedAtMillis = T0,
             discoveredAnimalIds = (wild + inCare.map { it.first }).toSet(), unlockedHabitatIds = Habitat.entries.map { it.id }.toSet(), lightsCollected = 1900, goalIndex = 25, families = wild.associateWith { 1 }, traces = mapOf("waterdeer_001" to 2),
@@ -223,9 +223,9 @@ class ScreenGalleryTest {
         world.glance = Glance(listOf(Mark("deer_001", .30f, .27f, Act.STAND, false, .1f), Mark("fox_001", .61f, .40f, Act.SIT, true, .1f)), 0f, 9f, 0, null, 0f, null, null, 0f); run(500); shot("store_${tongue}_1")
         turn("land"); world.glance = Glance(emptyList(), 0f, 9f, 0, null, 0f, null, null, 0f); tap("way_land"); shot("store_${tongue}_4"); tap("close")
         turn("night"); shot("store_${tongue}_6"); turn("wet"); tap("way_trails"); shot("store_${tongue}_7"); tap("close"); tap("way_book"); shot("store_${tongue}_5"); tap("close")
-        turn("lynx"); tap("way_care"); rule.onNodeWithTag("sit_lynx_001").performScrollTo(); run(800); tap("sit_lynx_001")
+        turn("lynx"); tap("way_care"); tap("sit_lynx_001")
         world.glance = Glance(emptyList(), 0f, 9f, 2, null, 0f, "lynx_001", Act.SIT, -30f); run(500); shot("store_${tongue}_2"); tap("leave")
-        turn("return"); tap("way_care"); rule.onNodeWithTag("release_deer_001").performScrollTo(); run(800); tap("release_deer_001"); shot("store_${tongue}_3")
+        turn("return"); tap("way_care"); tap("release_deer_001"); shot("store_${tongue}_3")
     }
     @Test @Config(qualifiers = "ko-w411dp-h732dp-normal-long-notround-port-420dpi-keyshidden-nonav") fun storeKorean() = storeShots("ko")
     @Test @Config(qualifiers = "en-w411dp-h732dp-normal-long-notround-port-420dpi-keyshidden-nonav") fun storeEnglish() = storeShots("en")

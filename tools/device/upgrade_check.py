@@ -51,6 +51,15 @@ def wait(pattern, seconds=60):
     print("읽기:", heard[0], len(heard[1]), flush=True); shot("stuck"); logs(); raise SystemExit(f'{seconds}초 안에 "{pattern}"이 보이지 않았다. 화면의 글: {[n[0] for n in seen]}')
 
 
+def words():
+    """지금 읽히는 글. 못 읽었으면 다시 읽는다."""
+    for _ in range(20):
+        got = [n[0] for n in nodes()]
+        if got: return got
+        time.sleep(1)
+    shot("stuck"); raise SystemExit(f"화면의 글을 읽지 못했다: {heard[0]}")
+
+
 def tap(pattern, seconds=60, pick=-1): label, x, y = wait(pattern, seconds)[pick]; adb("shell", "input", "tap", str(x), str(y)); print("눌렀다:", label.replace("\n", " "), flush=True)
 
 
@@ -144,13 +153,14 @@ try:
     # 쓰던 대로 된다: 돌보고, 돌려보내고, 가꾸고, 다시 켜도 남는다.
     tap("^Care$"); wait("^Return$"); time.sleep(1); shot("7-care"); tap("^Care · \\d+$", pick=0); time.sleep(3); tap("^Return$"); wait("is home", 120); time.sleep(1); shot("8-returned"); tap("^Continue$")
     wait("^Restore$", 60); time.sleep(1); tap("^Restore$"); wait("Shrubs|restored"); time.sleep(1); shot("9-restore"); tap("^Close$"); time.sleep(1)
-    tap("^Tracks$"); wait("Searching"); time.sleep(1); shot("10-tracks"); tap("^Close$"); time.sleep(1); tap("^Field guide$"); wait("^Met 7 / 17"); time.sleep(1); shot("11-guide"); tap("^Close$"); time.sleep(1)
+    tap("^Tracks$"); wait("Searching"); time.sleep(1); shot("10-tracks"); tap("^Close$"); time.sleep(1); tap("^Field guide$"); wait("^Met 7 / 17"); time.sleep(1); shot("11-guide"); need("Restore" not in words(), "도감 아래에 가려진 단추는 읽히지 않는다"); tap("^Close$"); time.sleep(1)
     tap("^Settings$"); wait("^Remove ads$"); wait("Bought"); need(True, "광고 제거 구매가 남아 있다"); shot("12-settings"); tap("^Close$"); time.sleep(4)
     adb("shell", "input", "keyevent", "3"); time.sleep(3); adb("shell", "am", "force-stop", PKG); last = read_save(); c = animals(last["protected_animals"])
     need(len(c["fox_001"]) > 2 and c["fox_001"][2].isdigit(), "여우가 야생으로 돌아갔다"); need(int(c["deer_001"][0]) > 7, "돌본 꽃사슴의 단계가 올랐다"); need(last["valley_seen"], "둘러보기는 한 번만")
-    adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "ko-KR"); start(); wait("^돌봄$|만에 돌아왔어요", 120); time.sleep(3); shot("13-korean")
-    need(not [n for n in nodes() if "골짜기가 살아났어요" in n[0]], "다시 켜면 바로 골짜기다")
-    adb("shell", "settings", "put", "system", "font_scale", "2.0"); time.sleep(6); shot("14-korean-200"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "ko-KR"); start(); wait("^돌봄$|만에 돌아왔어요", 240); time.sleep(3); shot("13-korean")
+    need(not [w for w in words() if "골짜기가 살아났어요" in w or "물이 돌아오는 골짜기" in w], "다시 켜면 바로 골짜기다")
+    adb("shell", "settings", "put", "system", "font_scale", "2.0"); time.sleep(8); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "글꼴을 키워도 골짜기를 다시 불러오지 않는다"); shot("14-korean-200"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(10); need([w for w in words() if re.search("^돌봄$|만에 돌아왔어요", w)], "눕혀도 골짜기를 다시 불러오지 않는다"); shot("15-landscape"); adb("shell", "settings", "put", "system", "user_rotation", "0")
     print("\n".join(l for l in adb("shell", "dumpsys", "gfxinfo", PKG).splitlines() if re.search("Total frames|Janky frames:|percentile", l)), flush=True); logs(); print("덮어 깐 릴리스 빌드가 기록을 이어받아 끝까지 됐다", flush=True)
 finally:
     adb("uninstall", PKG, check=False)
