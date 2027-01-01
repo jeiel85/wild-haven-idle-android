@@ -33,9 +33,11 @@ class DomainMappingTest {
         // 화면의 버튼은 이 값으로 켜지고 꺼진다(이전에는 종류·단계와 무관하게 25 고정이었다).
         assertEquals(50L, subject(state, "rabbit_001").supportCost)
         assertEquals(400L, subject(state, "lynx_001").supportCost)
+        // 산이 열리면 스라소니도 산의 다른 동물과 같은 셈을 쓴다.
+        assertEquals(1_200_000_000L, subject(state.copy(unlockedHabitatIds = setOf("forest_001", "mountain_001")), "lynx_001").supportCost)
         assertEquals(
             BalanceCalculator.calculateRecoverySupportCost(
-                baseCost = BalanceCalculator.getRecoveryBaseCost(definition("fox_001")),
+                baseCost = BalanceCalculator.getRecoveryBaseCost(definition("fox_001"), state.unlockedHabitatIds),
                 currentRecoveryStage = 4,
             ),
             subject(state, "fox_001").supportCost,
@@ -142,8 +144,12 @@ class DomainMappingTest {
     fun lockedAnimalsExplainTheRealUnlockRule() {
         val state = stateWith(ProtectedAnimal("rabbit_001", recoveryStage = 1, protectedAt = T0))
 
-        // 해금은 누적량이 아니라 현재 보유량으로 판정한다(CheckUnlockConditionsUseCase).
-        assertEquals("보호 포인트 300p 보유 시 보호구역에 합류", subject(state, "fox_001").unlockHint)
+        // 만나는 조건은 CheckUnlockConditionsUseCase가 실제로 쓰는 값 그대로 적는다.
+        assertEquals("멧토끼 회복 7단계가 되면 만나요", subject(state, "fox_001").unlockHint)
+        assertEquals("Meets you when the Korean Hare reaches stage 7", subject(state, "fox_001").unlockHintEn)
+        assertEquals("야생으로 1마리를 돌려보내면 만나요", subject(state, "deer_001").unlockHint)
+        assertEquals("야생으로 3마리를 돌려보내면 만나요", subject(state, "owl_001").unlockHint)
+        assertEquals("구조 신호를 따라가 흔적을 모으면 만나요", subject(state, "lynx_001").unlockHint)
         assertEquals("", subject(state, "rabbit_001").unlockHint)
     }
 }

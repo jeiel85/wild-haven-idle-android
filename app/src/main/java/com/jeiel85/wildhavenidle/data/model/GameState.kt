@@ -1,6 +1,7 @@
 package com.jeiel85.wildhavenidle.data.model
 
 import com.jeiel85.wildhavenidle.domain.haven.Expedition
+import com.jeiel85.wildhavenidle.domain.haven.Recovery
 
 data class GameState(
     val carePoint: Double = 0.0,
@@ -19,9 +20,16 @@ data class GameState(
     val facilities: Map<String, Int> = emptyMap(),
     /** 아직 만나지 못한 동물의 흔적 수. */
     val traces: Map<String, Int> = emptyMap(),
-    val expedition: Expedition? = null,
+    /** 서식지마다 하나씩, 지금 나가 있는 탐사. */
+    val expeditions: List<Expedition> = emptyList(),
     val goalIndex: Int = 0,
     val lightsCollected: Long = 0L,
+    /** 아래는 v1.0.0에서 더했다. 지켜보며 담은 순간의 id. */
+    val sights: Set<String> = emptySet(),
+    /** 야생으로 돌아간 동물마다 받은 소식의 수. */
+    val families: Map<String, Int> = emptyMap(),
+    /** 새로워진 골짜기를 한 번 둘러보았는지. 0.8.0까지의 저장에는 없다. */
+    val valleySeen: Boolean = false,
 ) {
     companion object {
         fun initial(now: Long): GameState = GameState(
@@ -31,6 +39,7 @@ data class GameState(
                     animalId = "rabbit_001",
                     recoveryStage = 1,
                     protectedAt = now,
+                    restFrom = Recovery.fresh("rabbit_001", now),
                 ),
             ),
             discoveredAnimalIds = setOf("rabbit_001"),

@@ -8,6 +8,7 @@
         android:theme="@style/Theme.WildHavenIdle">
         <activity
             android:name=".renew.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:theme="@style/Theme.WildHavenIdle">
             <intent-filter>

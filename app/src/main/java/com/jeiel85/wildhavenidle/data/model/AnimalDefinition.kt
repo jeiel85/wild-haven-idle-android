@@ -11,6 +11,9 @@ data class AnimalDefinition(
     val habitatType: HabitatType,
     val descriptionKo: String,
     val descriptionEn: String,
+    /** 실제 생태에서 알려진 사실 하나(출처: docs/ANIMAL_FACTS.md). */
+    val factKo: String,
+    val factEn: String,
     val unlockCondition: UnlockCondition,
 )
 
@@ -36,6 +39,7 @@ sealed class UnlockCondition {
     data class RecoveryStageReached(val animalId: String, val stage: Int) : UnlockCondition()
     data class TotalProductionReached(val productionPerSecond: Double) : UnlockCondition()
     data class ProtectedAnimalCountReached(val count: Int) : UnlockCondition()
+    data class ReturnedCountReached(val count: Int) : UnlockCondition()
     /** 구조 신호를 따라가 흔적을 모두 모으면 만난다(`Trails`). */
     data object TracesFound : UnlockCondition()
 }

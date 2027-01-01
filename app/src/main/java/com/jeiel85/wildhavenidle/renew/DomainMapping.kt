@@ -11,6 +11,7 @@ import com.jeiel85.wildhavenidle.domain.definitions.AnimalDefinitions
 data class WildlifeSubject(
     val id: String,
     val name: String,
+    val nameEn: String = name,
     val rescueStory: String,
     /** 회복 정도 0~100. 야생으로 돌아간 동물은 100. */
     val currentRecovery: Int,
@@ -25,13 +26,14 @@ data class WildlifeSubject(
     val observationNumber: Int = 0,
     /** 아직 만나지 못한 동물을 만나는 방법. */
     val unlockHint: String = "",
+    val unlockHintEn: String = "",
 )
 
-enum class RecoveryStage(val label: String) {
-    RESCUED("막 구조됨"),
-    REHABILITATING("회복 중"),
-    READY_TO_RETURN("야생 복귀 준비"),
-    RETURNED_TO_WILD("야생으로 돌아감"),
+enum class RecoveryStage(val label: String, val labelEn: String) {
+    RESCUED("막 구조했어요", "Just rescued"),
+    REHABILITATING("회복하고 있어요", "Recovering"),
+    READY_TO_RETURN("돌아갈 준비가 됐어요", "Ready to return"),
+    RETURNED_TO_WILD("야생에서 지내요", "Living in the wild"),
 }
 
 /** 도메인 상태(`GameState`)를 화면이 쓰는 [WildlifeSubject]로 옮긴다. */
@@ -41,7 +43,7 @@ object DomainMapping {
     fun buildWildlifeList(state: GameState): List<WildlifeSubject> {
         val protectedById = state.protectedAnimals.associateBy { it.animalId }
         return AnimalDefinitions.mvpAnimals.mapIndexed { index, def ->
-            toWildlifeSubject(def, protectedById[def.id], observationNumber = index + 1)
+            toWildlifeSubject(def, protectedById[def.id], observationNumber = index + 1, state.unlockedHabitatIds)
         }
     }
 
@@ -60,6 +62,7 @@ object DomainMapping {
         def: AnimalDefinition,
         protectedAnimal: ProtectedAnimal?,
         observationNumber: Int,
+        unlockedHabitatIds: Set<String>,
     ): WildlifeSubject {
         val isDiscovered = protectedAnimal != null
         val stageValue = protectedAnimal?.recoveryStage ?: 0
@@ -80,7 +83,7 @@ object DomainMapping {
         }
         val supportCost = if (isDiscovered && stageValue < maxStage) {
             BalanceCalculator.calculateRecoverySupportCost(
-                baseCost = BalanceCalculator.getRecoveryBaseCost(def),
+                baseCost = BalanceCalculator.getRecoveryBaseCost(def, unlockedHabitatIds),
                 currentRecoveryStage = stageValue.coerceAtLeast(1),
             )
         } else {
@@ -89,6 +92,7 @@ object DomainMapping {
         return WildlifeSubject(
             id = def.id,
             name = def.nameKo,
+            nameEn = def.nameEn,
             rescueStory = def.descriptionKo,
             currentRecovery = percent,
             stage = stageValue,
@@ -98,24 +102,25 @@ object DomainMapping {
             isDiscovered = isDiscovered,
             supportCost = supportCost,
             observationNumber = observationNumber,
-            unlockHint = if (isDiscovered) "" else unlockHintFor(def.unlockCondition),
+            unlockHint = if (isDiscovered) "" else unlockHintFor(def.unlockCondition).first,
+            unlockHintEn = if (isDiscovered) "" else unlockHintFor(def.unlockCondition).second,
         )
     }
 
-    /** 만나는 조건을 읽을 수 있는 말로 바꾼다. */
-    private fun unlockHintFor(condition: UnlockCondition): String = when (condition) {
-        UnlockCondition.InitialAnimal -> "보호구역의 첫 구조 동물입니다."
-        is UnlockCondition.CarePointReached ->
-            "보호 포인트 ${condition.amount}p 보유 시 보호구역에 합류"
-        is UnlockCondition.RecoveryStageReached ->
-            "${animalNameFor(condition.animalId)} 회복 ${condition.stage}단계 도달 시 합류"
+    /** 만나는 조건을 읽을 수 있는 말(한국어, 영어)로 바꾼다. */
+    private fun unlockHintFor(condition: UnlockCondition): Pair<String, String> = when (condition) {
+        UnlockCondition.InitialAnimal -> "보호구역의 첫 구조 동물이에요" to "The first animal of the haven"
+        is UnlockCondition.CarePointReached -> "보호 포인트를 ${condition.amount}만큼 모으면 만나요" to "Meets you at ${condition.amount} care points"
+        is UnlockCondition.RecoveryStageReached -> animalFor(condition.animalId).let { a ->
+            "${a.nameKo} 회복 ${condition.stage}단계가 되면 만나요" to "Meets you when the ${a.nameEn} reaches stage ${condition.stage}"
+        }
         is UnlockCondition.TotalProductionReached ->
-            "초당 생산량 +%.1f 도달 시 합류".format(condition.productionPerSecond)
-        UnlockCondition.TracesFound -> "구조 신호를 따라가 흔적을 모으면 만납니다"
-        is UnlockCondition.ProtectedAnimalCountReached ->
-            "보호 동물이 ${condition.count}마리가 되면 합류"
+            "초당 생산이 %.1f이 되면 만나요".format(condition.productionPerSecond) to "Meets you at %.1f points per second".format(condition.productionPerSecond)
+        UnlockCondition.TracesFound -> "구조 신호를 따라가 흔적을 모으면 만나요" to "Follow rescue signals and gather its tracks"
+        is UnlockCondition.ProtectedAnimalCountReached -> "구조 동물이 ${condition.count}마리가 되면 만나요" to "Meets you at ${condition.count} rescued animals"
+        is UnlockCondition.ReturnedCountReached ->
+            "야생으로 ${condition.count}마리를 돌려보내면 만나요" to if (condition.count == 1) "Meets you after 1 return to the wild" else "Meets you after ${condition.count} returns to the wild"
     }
 
-    private fun animalNameFor(id: String): String =
-        AnimalDefinitions.mvpAnimals.firstOrNull { it.id == id }?.nameKo ?: id
+    private fun animalFor(id: String): AnimalDefinition = AnimalDefinitions.mvpAnimals.first { it.id == id }
 }

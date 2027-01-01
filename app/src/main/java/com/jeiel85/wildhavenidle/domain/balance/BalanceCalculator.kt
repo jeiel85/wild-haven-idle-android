@@ -12,6 +12,10 @@ object BalanceCalculator {
     private const val RECOVERY_GROWTH = 1.42
     private const val MAX_OFFLINE_MILLIS = 8 * 60 * 60 * 1000L
 
+    /** 자리를 비운 동안 모이는 시간. 보호구역을 다섯 번 정비할 때마다 20분씩, 12시간까지 늘어난다. */
+    fun offlineLimitMillis(sanctuaryLevel: Int): Long =
+        MAX_OFFLINE_MILLIS + ((sanctuaryLevel - 1).coerceAtLeast(0) / 5).coerceAtMost(12) * 20 * 60 * 1000L
+
     fun calculateSanctuaryProduction(level: Int): Double {
         require(level >= 1) { "Sanctuary level must be at least 1." }
         return level * 1.0
@@ -78,9 +82,10 @@ object BalanceCalculator {
         return (200.0 * currentLevel.toDouble().pow(1.6)).roundToLong()
     }
 
-    fun getRecoveryBaseCost(definition: AnimalDefinition): Double {
+    fun getRecoveryBaseCost(definition: AnimalDefinition, unlockedHabitatIds: Set<String>): Double {
         // 흔적으로 만나는 동물은 만나는 때가 저마다 달라, 그때의 생산에 맞춘 값을 쓴다.
-        Trails.of(definition.id)?.let { return it.recoveryCost }
+        // 0.8.0에서는 스라소니를 숲에서 일찍 만났다. 산을 열기 전에 이어받은 사람에게는 그때의 값을 그대로 쓴다.
+        Trails.of(definition.id)?.takeIf { it.habitat.id in unlockedHabitatIds }?.let { return it.recoveryCost }
         return when (definition.rarity) {
             Rarity.COMMON -> when (definition.id) {
                 "rabbit_001" -> 50.0

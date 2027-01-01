@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마 아이콘(안드로이드 13부터)에 쓰는 여우 얼굴 한 빛깔 그림 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M35.5,29.5 L47.2,42.6 C51.4,41.2 56.6,41.2 60.8,42.6 L72.5,29.5 C75.4,38.2 75.6,47.6 73.4,55.2 C70.8,64 62.6,67.4 58.2,75.6 C56.4,79 51.6,79 49.8,75.6 C45.4,67.4 37.2,64 34.6,55.2 C32.4,47.6 32.6,38.2 35.5,29.5 Z M43.6,52 C43.4,55 45,57.4 47.6,57.6 C48,54.8 46.4,52.4 43.6,52 Z M64.4,52 C61.6,52.4 60,54.8 60.4,57.6 C63,57.4 64.6,55 64.4,52 Z M50.6,71 C50.6,73.2 52,74.8 54,74.8 C56,74.8 57.4,73.2 57.4,71 C55.4,69.9 52.6,69.9 50.6,71 Z" />
+</vector>

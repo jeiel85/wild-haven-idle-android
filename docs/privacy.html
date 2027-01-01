@@ -3,114 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Wild Haven Idle 개인정보처리방침 — 게임 기록은 기기에만 저장되며, 고를 수 있는 광고와 결제에 Google의 도구를 씁니다.">
-  <meta name="theme-color" content="#31543d">
+  <meta name="description" content="와일드 헤이븐 개인정보처리방침 — 게임 기록은 기기에만 저장되며, 고를 수 있는 광고와 결제에 Google의 도구를 씁니다.">
+  <meta name="theme-color" content="#0a1711">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
-  <title>Privacy Policy — Wild Haven Idle</title>
+  <title>개인정보처리방침 · Wild Haven</title>
   <style>
-    :root {
-      color-scheme: light;
-      --forest: #1f3c2c;
-      --leaf: #4f8a5b;
-      --moss: #dfead1;
-      --paper: #fffaf0;
-      --ink: #17231b;
-      --muted: #5e6d62;
-      --line: rgba(31, 60, 44, 0.16);
-    }
+    @font-face { font-family: Title; src: url(site/title.woff2) format("woff2"); font-display: swap; }
+    @font-face { font-family: Text; src: url(site/text.woff2) format("woff2"); font-display: swap; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--ink);
-      background: linear-gradient(180deg, #f7f2e6 0%, #eef4e5 44%, #f8f1df 100%);
-      line-height: 1.7;
-    }
-    a { color: var(--leaf); }
-    .shell {
-      width: min(820px, calc(100% - 40px));
-      margin: 0 auto;
-      padding: 40px 0 80px;
-    }
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 22px 0 40px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 36px;
-    }
-    .brand {
-      font-weight: 800;
-      color: var(--forest);
-      text-decoration: none;
-      font-size: 1.05rem;
-    }
-    .lang-switch {
-      display: inline-flex;
-      gap: 4px;
-      padding: 6px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      background: rgba(255, 250, 240, 0.74);
-    }
-    .lang-switch button {
-      padding: 6px 12px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.88rem;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-    .lang-switch button.active {
-      background: var(--forest);
-      color: white;
-    }
-    h1 {
-      margin: 0 0 6px;
-      color: var(--forest);
-      font-size: clamp(2rem, 5vw, 2.8rem);
-      line-height: 1.1;
-    }
-    .meta {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin: 0 0 32px;
-    }
-    h2 {
-      color: var(--forest);
-      margin: 36px 0 12px;
-      font-size: 1.25rem;
-    }
-    p, li { color: #2a3a30; }
+    body { margin: 0; background: #0a1711; color: #dfe9d6; font: 1.0625rem/1.75 Text, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+    a { color: #9bdb6e; }
+    .shell { width: min(760px, 100% - 48px); margin: 0 auto; padding: 22px 0 80px; }
+    .nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(48px, 9vw, 96px); }
+    .brand { font: 400 1.125rem Title, sans-serif; color: #f2f7e9; text-decoration: none; }
+    .lang-switch { display: inline-flex; gap: 6px; }
+    .lang-switch button { font: inherit; font-size: 1rem; color: #f2f7e9; background: #213b2b; border: 0; border-radius: 1em .35em 1em .35em; padding: .4em .9em; cursor: pointer; }
+    .lang-switch button.active { background: #9bdb6e; color: #0a1711; }
+    :focus-visible { outline: 3px solid #ffd36b; outline-offset: 3px; }
+    h1, h2 { font-family: Title, sans-serif; font-weight: 400; color: #f2f7e9; letter-spacing: -.01em; }
+    h1 { font-size: clamp(2.25rem, 7vw, 3.5rem); line-height: 1.12; margin: 0 0 12px; }
+    h2 { font-size: 1.375rem; margin: 44px 0 10px; }
+    .meta { color: #c2d3bc; margin: 0 0 32px; }
+    .callout { margin: 28px 0; padding: 20px 24px; background: #213b2b; border-radius: 22px 8px 22px 8px; color: #f2f7e9; }
+    .callout strong { color: #ffd36b; }
+    code { font-size: .92em; color: #f2f7e9; }
     ul { padding-left: 22px; }
-    .callout {
-      margin: 24px 0;
-      padding: 18px 22px;
-      border-left: 4px solid var(--leaf);
-      background: rgba(223, 234, 209, 0.4);
-      border-radius: 6px;
-    }
-    .callout strong { color: var(--forest); }
     .lang { display: none; }
     .lang.active { display: block; }
-    footer {
-      margin-top: 56px;
-      padding-top: 24px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
+    footer { margin-top: 64px; color: #c2d3bc; }
   </style>
 </head>
 <body>
   <div class="shell">
     <nav class="nav">
-      <a class="brand" href="index.html">Wild Haven Idle</a>
+      <a class="brand" href="index.html">Wild Haven</a>
       <div class="lang-switch" role="tablist">
         <button type="button" data-lang="ko" class="active">한국어</button>
         <button type="button" data-lang="en">English</button>
@@ -119,7 +46,7 @@
 
     <section class="lang active" data-lang="ko">
       <h1>개인정보처리방침</h1>
-      <p class="meta">앱: Wild Haven Idle · 패키지명: com.jeiel85.wildhavenidle · 시행일: 2026년 12월 27일</p>
+      <p class="meta">앱: 와일드 헤이븐(Wild Haven) · 패키지명: com.jeiel85.wildhavenidle · 시행일: 2027년 1월 2일</p>
 
       <div class="callout">
         <strong>요약.</strong> 게임 진행 상황은 사용자의 기기 안에만 저장되고 개발자에게 전송되지 않습니다. 사용자가 골라서 보는 보상형 광고와 광고 제거 구매를 위해 Google의 광고·결제 도구를 쓰며, 이 도구가 아래에 적은 정보를 처리합니다.
@@ -144,7 +71,7 @@
       <p>광고를 받고 구매를 확인하기 위해 인터넷(<code>INTERNET</code>), 네트워크 상태(<code>ACCESS_NETWORK_STATE</code>), 광고 ID(<code>AD_ID</code>), Google Play 결제(<code>BILLING</code>) 권한을 씁니다. 광고 SDK가 기본 전화 상태(<code>READ_BASIC_PHONE_STATE</code>) 등 통신망 종류를 확인하는 권한을 함께 선언합니다. 위치, 카메라, 마이크, 연락처 권한은 요청하지 않습니다. 게임은 인터넷 없이도 할 수 있습니다.</p>
 
       <h2>4. 로컬 데이터 저장</h2>
-      <p>게임 진행 상황(보호 동물 목록, 회복 단계, 자원 수치 등)은 Android Jetpack DataStore를 사용하여 사용자의 기기 내부 저장소에만 보관됩니다. 이 데이터는 외부로 전송되지 않으며, 앱을 삭제하면 함께 삭제됩니다.</p>
+      <p>게임 진행 상황(보호 동물 목록, 회복 단계, 자원 수치 등)은 Android Jetpack DataStore를 사용하여 사용자의 기기 내부 저장소에만 보관됩니다. 게임 안에서 순간을 기록하면 게임 장면을 담은 그림도 앱 전용 폴더에만 저장하며, 사진첩에는 넣지 않습니다. 이 데이터는 외부로 전송되지 않으며, 앱을 삭제하면 함께 삭제됩니다.</p>
 
       <h2>5. 제3자 제공 및 외부 SDK</h2>
       <ul>
@@ -171,7 +98,7 @@
 
     <section class="lang" data-lang="en">
       <h1>Privacy Policy</h1>
-      <p class="meta">App: Wild Haven Idle · Package: com.jeiel85.wildhavenidle · Effective date: December 27, 2026</p>
+      <p class="meta">App: Wild Haven · Package: com.jeiel85.wildhavenidle · Effective date: January 2, 2027</p>
 
       <div class="callout">
         <strong>Summary.</strong> Game progress is stored only on your device and is not sent to the developer. The app uses Google's advertising and billing tools for rewarded ads that you choose to watch and for the purchase that removes ads. Those tools process the information listed below.
@@ -196,7 +123,7 @@
       <p>To receive ads and confirm purchases the app uses the internet (<code>INTERNET</code>), network state (<code>ACCESS_NETWORK_STATE</code>), advertising ID (<code>AD_ID</code>) and Google Play billing (<code>BILLING</code>) permissions. The ads SDK also declares permissions that tell the type of network, such as basic phone state (<code>READ_BASIC_PHONE_STATE</code>). Location, camera, microphone and contacts permissions are not requested. The game can be played without the internet.</p>
 
       <h2>4. Local data storage</h2>
-      <p>Game progress (rescued animals, recovery stages, resource counts, etc.) is stored only on the user's device using Android Jetpack DataStore. This data is never transmitted externally and is removed when the app is uninstalled.</p>
+      <p>Game progress (rescued animals, recovery stages, resource counts, etc.) is stored only on the user's device using Android Jetpack DataStore. When you note a moment in the game, a picture of the game scene is also saved, only in the app's own folder and not in your photo library. This data is never transmitted externally and is removed when the app is uninstalled.</p>
 
       <h2>5. Third parties and external SDKs</h2>
       <ul>
@@ -222,7 +149,7 @@
     </section>
 
     <footer>
-      <p>© 2026 jeiel85 · Wild Haven Idle</p>
+      <p>© 2026–2027 EL Studio · Wild Haven</p>
     </footer>
   </div>
 

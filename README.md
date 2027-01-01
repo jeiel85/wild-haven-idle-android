@@ -1,148 +1,47 @@
-# Wild Haven Idle — 와일드 헤이븐
+# Wild Haven — 와일드 헤이븐
 
 [![Android CI](https://github.com/jeiel85/wild-haven-idle-android/actions/workflows/android.yml/badge.svg)](https://github.com/jeiel85/wild-haven-idle-android/actions/workflows/android.yml)
-[![Release](https://img.shields.io/badge/GitHub%20Release-APK-31543d)](https://github.com/jeiel85/wild-haven-idle-android/releases/latest)
+[![Release](https://img.shields.io/badge/GitHub%20Release-APK-213b2b)](https://github.com/jeiel85/wild-haven-idle-android/releases/latest)
 
-> **숲속 보호구역을 복원하고, 다친 야생동물을 돌보는 방치형 힐링 게임**
+**물이 돌아오는 골짜기.** 불이 지나가고 물이 마른 땅을 되살리고, 다친 야생동물을 돌봐 야생으로 돌려보내는 안드로이드 게임입니다.
 
-작은 야생동물 보호구역의 관리자가 되어 보호 포인트를 모으고, 구조 동물의 회복을 지원하며, 도감을 채워 나가는 Android 방치형 성장 시뮬레이션입니다.
+![해 질 녘의 골짜기](docs/assets/valley.jpg)
 
-Wild Haven Idle is a local-first Android idle simulation about restoring a wildlife sanctuary.
+*Wild Haven is an Android game about bringing a burned, dried-out valley back to life and returning the animals you care for to the wild.*
 
-<p align="center">
-  <img src="docs/assets/wild-haven-icon-source.png" alt="Wild Haven Idle app icon" width="220">
-</p>
-
-## 공개 링크
-
-| 항목 | 링크 |
+| | |
 |---|---|
-| GitHub Pages | <https://jeiel85.github.io/wild-haven-idle-android/> |
+| 소개 | <https://jeiel85.github.io/wild-haven-idle-android/> |
+| 내려받기 | [최신 GitHub 릴리스](https://github.com/jeiel85/wild-haven-idle-android/releases/latest) |
 | 개인정보처리방침 | <https://jeiel85.github.io/wild-haven-idle-android/privacy.html> |
-| 최신 GitHub Release | <https://github.com/jeiel85/wild-haven-idle-android/releases/latest> |
-| 스토어 그래픽 자료 | [store-graphics](store-graphics/README.md) |
+| 버전 | `1.0.0` (versionCode 15) |
+| 패키지 | `com.jeiel85.wildhavenidle` · Android 8.0 이상 |
 
-## 프로젝트 상태
+## 어떤 게임인가
 
-| 항목 | 상태 |
-|---|---|
-| 개발 단계 | MVP 공개 빌드 개선 중 |
-| 플랫폼 | Android |
-| Application ID | `com.jeiel85.wildhavenidle` |
-| 현재 버전 | `0.8.0` |
-| 저장 방식 | 로컬 우선 |
-| 권한/SDK 정책 | 로그인·분석 SDK 없음. 고를 수 있는 보상형 광고와 광고 제거 구매 ([수익화](docs/MONETIZATION.md)) |
-| CI | GitHub Actions |
-| 릴리즈 산출물 | APK, AAB |
-| Pages source | `main` 브랜치 `/docs` |
+- **살아 있는 골짜기**: 숲과 습지와 산이 한 땅으로 이어져 있습니다. 손가락으로 밀어 걸어 다니고, 시각은 기기의 시계를 따라 바뀝니다. 가꾼 만큼 풀이 돋고 물이 돌아옵니다.
+- **제 걸음으로 사는 동물 열일곱**: 풀을 뜯고, 물을 마시고, 쉬고, 밤에 다닙니다. 누르면 곁에 앉아 지켜볼 수 있고, 곁에 있으면 더 빨리 쉽니다.
+- **돌보고 돌려보내기**: 흔적을 따라가 만나고, 스무 단계를 돌봐 야생으로 보냅니다. 돌아간 동물에게서는 소식이 옵니다.
+- **순간 기록**: 동물마다 세 가지 모습을 사진으로 남겨 도감을 채웁니다.
+- 접속하지 않아도 나빠지는 것이 없습니다. 계정과 서버가 없고, 기록은 기기에만 있습니다.
+- 광고는 고를 때만 나오고, 한 번 구매해 없앨 수 있습니다([수익화](docs/MONETIZATION.md)).
 
-## 최신 버전 하이라이트
+## 만든 방법
 
-다음 버전(준비 중)은 전면 개편입니다. 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
-
-- 동물이 사는 풍경이 첫 화면이 되고, 가꿀수록 땅이 살아남
-- 서식지 3곳, 시설 9종, 구조 동물 17종
-- 구조 신호 탐사, 떠다니는 빛 모으기, 목표 29개
-- 효과음과 배경 음악
-
-## 게임 소개
-
-플레이어는 작은 보호구역의 관리자가 됩니다. 접속하지 않는 동안에도 보호 포인트가 쌓이고, 다시 돌아오면 오프라인 보상을 확인한 뒤 보호구역을 개선하거나 구조 동물의 회복 단계를 올릴 수 있습니다.
-
-핵심 플레이 루프:
+그림 파일을 붙인 것이 아니라 골짜기를 실시간으로 그립니다. 게임 엔진 없이 OpenGL ES 3.0으로 직접 그리고, 땅·식물·동물은 파이썬이 수식으로 빚어 굽습니다. 소리도 합성했습니다. 구조는 [기술 설계](docs/TECH_SPEC.md)에 있습니다.
 
 ```text
-앱 접속
-→ 오프라인 보상 확인
-→ 보호 포인트 수령
-→ 회복 지원 또는 보호구역 개선
-→ 신규 구조 동물/서식지 해금
-→ 도감 업데이트
-→ 다시 방치
-```
-
-## MVP 범위
-
-| 기능 | MVP | 현재 상태 |
-|---|---:|---|
-| 보호 포인트 자동 생산 | 포함 | 완료 |
-| 오프라인 보상 계산 | 포함 | 완료 |
-| 구조 동물 | 포함 | 완료 (17종) |
-| 회복 단계 시스템 | 포함 | 완료 |
-| 야생 복귀 | 포함 | 완료 (v0.7.0) |
-| 보호구역 레벨업 | 포함 | 완료 |
-| 도감 화면 | 포함 | 완료 |
-| 동물 회복 목록 | 포함 | 완료 |
-| 로컬 저장 | 포함 | 완료 |
-| 설정 화면 + 데이터 초기화 | 포함 | 완료 |
-| 로그인/클라우드/서버 | 제외 | 제외 |
-| 고를 수 있는 보상형 광고 · 광고 제거 구매 | 제외 | 추가 (시험용 광고 ID) |
-| 분석 SDK | 제외 | 제외 |
-| 푸시 알림 | 제외 | 제외 |
-
-## 핵심 시스템
-
-### 보호 포인트
-
-`carePoint`는 MVP의 기본 성장 재화입니다. 보호구역 레벨과 구조 동물의 회복 단계에 따라 초당 생산량이 증가합니다.
-
-### 구조 동물
-
-| 서식지 | 동물 | 만나는 방법 |
-|---|---|---|
-| 숲 | 숲토끼, 붉은여우, 어린 사슴, 밤부엉이, 스라소니 | 처음부터 함께하거나 조건을 채우면 합류 |
-| 숲 | 고슴도치, 청설모, 너구리 | 구조 신호 탐사 |
-| 습지 | 원앙, 수달, 물총새, 왜가리, 고라니, 두루미 | 구조 신호 탐사 |
-| 산 | 담비, 산양, 반달가슴곰 | 구조 신호 탐사 |
-
-수치는 [BALANCE.md](docs/BALANCE.md)에 있습니다.
-
-### 회복 단계
-
-| 단계 | 명칭 | 의미 |
-|---:|---|---|
-| 1 | 구조 직후 | 보호구역에 막 도착한 상태 |
-| 5 | 안정 | 기본적인 회복을 마친 상태 |
-| 10 | 적응 | 서식지에 적응한 상태 |
-| 20 | 보호 완료 | 보호구역에서 안정적으로 지내는 상태. 야생으로 돌려보낼 수 있음 |
-
-20단계를 마친 동물은 야생으로 돌려보낼 수 있습니다. 돌아간 동물은 관찰 기록에 남고 풍경 먼발치에 나타나며, 한 마리마다 전체 생산이 1.12배가 됩니다.
-
-## 기술 스택
-
-| 영역 | 선택 |
-|---|---|
-| 언어 | Kotlin |
-| UI | Jetpack Compose, Material 3 |
-| 아키텍처 | MVVM 또는 MVI-lite |
-| 비동기 | Kotlin Coroutines / Flow |
-| 로컬 저장 | AndroidX DataStore |
-| DI | 수동 DI 우선, 필요 시 Hilt 검토 |
-| 빌드 | Gradle Kotlin DSL |
-| 테스트 | JUnit |
-| CI/CD | GitHub Actions |
-| 최소 SDK | 26 |
-| Target SDK | 36 |
-
-## 저장소 구조
-
-```text
-app/
-  src/main/java/com/jeiel85/wildhavenidle/
-    core/           공통 시간, 포맷, 디자인 유틸
-    data/           로컬 저장소와 데이터 모델
-    domain/         게임 규칙(haven), 밸런스 계산, 동물 정의
-    renew/          Compose 화면과 ViewModel
-docs/               기획, 기술, 밸런스, 아트, 윤리 정책 문서
-.agent/             AI 에이전트 작업 상태와 의사결정 기록
-.github/workflows/  Android CI와 release build workflow
+app/src/main/java/com/jeiel85/wildhavenidle/
+  domain/   규칙          data/   저장          world/   골짜기(안드로이드 의존 없음)
+  view/     기기에 올리기   renew/  화면과 소리    shop/    구매와 광고
+tools/      desk(PC에서 같은 그림 그리기) · world(땅·동물 굽기, 진행 재는 봇) · audio · device(덮어 설치 점검)
 ```
 
 ## 빠른 시작
 
 필수 환경:
 
-- JDK 17 이상
+- JDK 17
 - Android SDK Platform 36
 - Android Build Tools 36.0.0
 - Windows에서는 `gradlew.bat`, Linux/macOS/CI에서는 `./gradlew` 사용
@@ -217,16 +116,13 @@ ANDROID_RELEASE_KEY_PASSWORD
 
 | 자료 | 위치 |
 |---|---|
-| 앱 아이콘 512px | [store-graphics/icon-512.png](store-graphics/icon-512.png) |
-| 기능 그래픽 1024×500 | [store-graphics/feature-graphic-1024x500.png](store-graphics/feature-graphic-1024x500.png) |
-| 휴대전화 스크린샷 | [store-graphics/screenshots](store-graphics/screenshots/) |
-| 현재 Play Console 업로드 묶음 | [store-graphics/play-console-current](store-graphics/play-console-current/) |
+| 아이콘, 기능 그래픽, 스크린샷, 등록정보 글 | [store-graphics/play-console-current](store-graphics/play-console-current/) |
 | 버전별 출시 노트 | [store-release-notes](store-release-notes/) |
 | 개인정보처리방침 | [docs/privacy.html](docs/privacy.html) |
 
 ## 개발 원칙
 
-Wild Haven Idle은 야생동물 보호구역 복원 게임입니다. 동물을 소유물처럼 다루거나 접속하지 않았다는 이유로 피해를 주는 구조를 만들지 않습니다.
+동물을 소유물처럼 다루거나 접속하지 않았다는 이유로 피해를 주는 구조를 만들지 않습니다.
 
 다음을 추가하지 않습니다.
 
@@ -244,11 +140,12 @@ Wild Haven Idle은 야생동물 보호구역 복원 게임입니다. 동물을 �
 | 문서 | 내용 |
 |---|---|
 | [AGENTS.md](AGENTS.md) | AI 코딩 에이전트 작업 규칙 |
-| [GAME_DESIGN.md](docs/GAME_DESIGN.md) | 게임 기획과 MVP 범위 |
+| [GAME_DESIGN.md](docs/GAME_DESIGN.md) | 게임 설계 |
 | [TECH_SPEC.md](docs/TECH_SPEC.md) | Android 기술 설계 |
 | [BALANCE.md](docs/BALANCE.md) | 생산량, 비용, 해금 밸런스 |
 | [ART_DIRECTION.md](docs/ART_DIRECTION.md) | 아트 방향과 금지 표현 |
 | [ASSET_LICENSES.md](docs/ASSET_LICENSES.md) | 에셋 출처와 라이선스 기록 |
+| [ANIMAL_FACTS.md](docs/ANIMAL_FACTS.md) | 도감에 적은 사실의 출처 |
 | [IP_AND_ETHICS.md](docs/IP_AND_ETHICS.md) | IP 안전성과 윤리 정책 |
 | [ROADMAP.md](docs/ROADMAP.md) | 단계별 개발 계획 |
 | [MIGRATION.md](docs/MIGRATION.md) | 저장 데이터 마이그레이션 정책 |

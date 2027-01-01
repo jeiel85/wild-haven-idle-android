@@ -1,8 +1,11 @@
 <resources>
-    <style name="Theme.WildHavenIdle" parent="android:style/Theme.Material.Light.NoActionBar">
+    <!-- 첫 장면이 그려지기 전에도 화면은 숲 그늘 빛이다. 시스템 바의 그림은 늘 밝다. -->
+    <style name="Theme.WildHavenIdle" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:colorAccent">#2F7D57</item>
+        <item name="android:windowBackground">@color/shade</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#9BDB6E</item>
     </style>
+    <color name="shade">#0A1711</color>
 </resources>
